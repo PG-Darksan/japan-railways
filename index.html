@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>日本鉄道大鑑 — 全国鉄道路線の歴史と全停車駅ガイド | Japan Railway Atlas</title>
+  <meta
+    name="description"
+    content="日本全国47都道府県の鉄道の歴史と止まる駅が一目でわかるWeb図鑑。全国新幹線・JR全6社・大手私鉄全16社・主要地下鉄・沖縄ゆいレール・名ローカル線まで55路線・延べ979駅の種別別停車駅、2駅間チェッカー、1872年からの155年鉄道史年表、技術図鑑・鉄道検定クイズを収録。"
+  />
+  <meta property="og:title" content="日本鉄道大鑑 — 全国鉄道路線の歴史と全停車駅ガイド" />
+  <meta
+    property="og:description"
+    content="北海道から沖縄まで全47都道府県を網羅。新幹線・JR・大手私鉄16社・地下鉄・ローカル線の種別別停車駅と155年の鉄道史をインタラクティブに探索できるWebサイト。"
+  />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://pg-darksan.github.io/japan-railways/" />
+  <meta property="og:image" content="https://pg-darksan.github.io/japan-railways/assets/hero-railway.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- =====================================================================
+       STICKY EDITORIAL HEADER
+       ===================================================================== -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="#top" aria-label="日本鉄道大鑑 トップへ">
+        <span class="brand-mark">
+          <img src="./favicon.svg" alt="" width="36" height="36" />
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">日本鉄道大鑑</span>
+          <span class="brand-sub">Japan Railway Atlas</span>
+        </span>
+      </a>
+
+      <nav class="site-nav" id="site-nav" aria-label="メインナビゲーション">
+        <a href="#region-map">全国マップ</a>
+        <a href="#explorer">路線と停車駅</a>
+        <a href="#history">鉄道155年史</a>
+        <a href="#glossary">仕組み・技術</a>
+        <a href="#quiz">鉄道検定</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="header-vc-pill" id="header-vc-link" href="#visitor-counter" title="来客数カウンターの詳細を見る">
+          <span class="vc-dot" id="header-vc-dot" aria-hidden="true"></span>
+          <span class="header-vc-label">来客数</span>
+          <span class="header-vc-num" id="header-visitor-count">--</span>
+        </a>
+        <button
+          type="button"
+          class="mobile-menu-btn"
+          id="mobile-menu-btn"
+          aria-expanded="false"
+          aria-controls="site-nav"
+          aria-label="メニューを開く"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ===================================================================
+         HERO SECTION & NATIONWIDE QUICK SEARCH
+         =================================================================== -->
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="hero-kicker">1872 — 2026 / ALL 47 PREFECTURES</span>
+          <h1 id="hero-heading">日本全国の鉄道の歴史と、<br />止まる駅をひと目でたどる。</h1>
+          <p class="hero-lead">
+            1872年の新橋〜横浜開業から、全国の新幹線・JR旅客6社・大手私鉄全16社・主要地下鉄・沖縄ゆいレール・名ローカル線まで。列車種別ごとの「止まる駅」と155年の鉄路の歩みを、北海道から沖縄まで一冊の図鑑にまとめました。
+          </p>
+
+          <!-- Nationwide Quick Search -->
+          <div class="hero-search-wrap" id="hero-search-wrap">
+            <form class="hero-search-box" id="hero-search-form" role="search" autocomplete="off">
+              <span class="hero-search-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+              </span>
+              <label class="sr-only" for="global-search-input">駅名・路線名・都道府県で検索</label>
+              <input
+                type="text"
+                id="global-search-input"
+                class="hero-search-input"
+                placeholder="駅名・路線名・都道府県で検索（例：京都、下灘、沖縄）"
+              />
+              <button type="button" id="global-search-clear" class="hero-search-clear" aria-label="検索語をクリア">✕</button>
+              <button type="submit" id="global-search-submit" class="hero-search-btn">検索</button>
+            </form>
+            <div class="search-dropdown" id="global-search-dropdown" role="listbox" aria-label="検索候補"></div>
+          </div>
+
+          <div class="hero-quick-chips" aria-label="注目の検索キーワード">
+            <span class="quick-chip-label">よく調べられる駅・路線：</span>
+            <button type="button" class="quick-chip" data-quick="東海道新幹線">東海道新幹線</button>
+            <button type="button" class="quick-chip" data-quick="北陸新幹線">北陸新幹線(敦賀)</button>
+            <button type="button" class="quick-chip" data-quick="山手線">山手線</button>
+            <button type="button" class="quick-chip" data-quick="下灘">下灘駅</button>
+            <button type="button" class="quick-chip" data-quick="ゆいレール">沖縄ゆいレール</button>
+            <button type="button" class="quick-chip" data-quick="新快速">JR新快速</button>
+          </div>
+
+          <div class="hero-metrics" aria-label="収録データ概要">
+            <div class="metric-item">
+              <span class="metric-val" id="stat-lines-count">55<small>路線</small></span>
+              <span class="metric-label">新幹線・JR・大手私鉄16社</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-val" id="stat-stations-count">979<small>駅</small></span>
+              <span class="metric-label">種別別・停車駅収録</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-val">47<small>都道府県</small></span>
+              <span class="metric-label">北海道〜沖縄 完全網羅</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-val">155<small>年</small></span>
+              <span class="metric-label">1872年からの鉄道史</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <figure class="hero-poster-frame">
+            <img
+              src="./assets/hero-railway.jpg"
+              alt="蒸気機関車と在来線が赤レンガの橋を渡り、奥に富士山と新幹線が走る日本の鉄道155年を象徴するイラスト"
+              width="1376"
+              height="768"
+              loading="eager"
+            />
+            <figcaption class="hero-poster-caption">
+              <span><strong>日本鉄道155年の旅路</strong> — 陸蒸気から時速320kmの新幹線まで</span>
+              <span class="mono">1872–2026</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTION 1: INTERACTIVE JAPAN REGION MAP
+         =================================================================== -->
+    <section class="section section-alt" id="region-map" aria-labelledby="region-map-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">01 / NATIONWIDE RAILWAY MAP</span>
+            <h2 id="region-map-heading">日本全国8地方 鉄道エリアマップ</h2>
+          </div>
+          <p class="section-desc">
+            地図上の地方をクリックすると、その地域の鉄道の歴史・主要ターミナル・収録路線を確認できます。
+          </p>
+        </div>
+
+        <div class="map-layout">
+          <div class="japan-map-card">
+            <div class="map-svg-wrap">
+              <svg
+                class="japan-svg"
+                id="japan-region-svg"
+                viewBox="0 0 640 480"
+                role="img"
+                aria-label="日本全国8地方のインタラクティブ鉄道地図"
+              >
+                <defs>
+                  <filter id="mapShadow" x="-10%" y="-10%" width="120%" height="120%">
+                    <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#14263D" flood-opacity="0.14" />
+                  </filter>
+                </defs>
+
+                <!-- Ocean compass & grid hint -->
+                <g opacity="0.28" stroke="#5d768d" stroke-width="1" fill="none">
+                  <circle cx="575" cy="410" r="24" />
+                  <line x1="575" y1="380" x2="575" y2="440" />
+                  <line x1="545" y1="410" x2="605" y2="410" />
+                  <polygon points="575,384 571,396 579,396" fill="#5d768d" stroke="none" />
+                </g>
+                <text x="575" y="374" text-anchor="middle" font-size="10" font-family="IBM Plex Mono, monospace" fill="#5d768d" font-weight="700">N</text>
+
+                <!-- Hokkaido -->
+                <g class="map-region-group" data-region="hokkaido" tabindex="0" role="button" aria-label="北海道の鉄道を見る" filter="url(#mapShadow)">
+                  <path
+                    class="map-region-shape"
+                    fill="#1B6B93"
+                    d="M442,32 L490,18 L538,48 L590,46 L608,76 L584,104 L540,104 L518,128 L480,122 L456,144 L434,138 L442,112 L422,94 L444,72 Z"
+                  />
+                  <text class="map-region-label" x="508" y="82">北海道</text>
+                </g>
+
+                <!-- Tohoku -->
+                <g class="map-region-group" data-region="tohoku" tabindex="0" role="button" aria-label="東北の鉄道を見る" filter="url(#mapShadow)">
+                  <path
+                    class="map-region-shape"
+                    fill="#2E8B57"
+                    d="M428,154 L468,150 L482,172 L488,214 L478,256 L466,282 L416,282 L412,248 L420,204 L418,170 Z"
+                  />
+                  <text class="map-region-label" x="450" y="220">東北</text>
+                </g>
+
+                <!-- Kanto -->
+                <g class="map-region-group is-active" data-region="kanto" tabindex="0" role="button" aria-label="関東の鉄道を見る" filter="url(#mapShadow)">
+                  <path
+                    class="map-region-shape"
+                    fill="#C94A29"
+                    d="M402,282 L466,282 L476,320 L466,356 L444,366 L432,344 L416,352 L396,342 L392,310 Z"
+                  />
+                  <text class="map-region-label" x="434" y="324">関東</text>
+                </g>
+
+                <!-- Chubu & Hokuriku -->
+                <g class="map-region-group" data-region="chubu" tabindex="0" role="button" aria-label="中部・北陸の鉄道を見る" filter="url(#mapShadow)">
+                  <path
+                    class="map-region-shape"
+                    fill="#9A6324"
+                    d="M342,272 L374,254 L416,254 L416,282 L402,282 L392,310 L396,342 L408,358 L374,368 L342,356 L326,336 L322,302 Z"
+                  />
+                  <text class="map-region-label" x="368" y="316">中部・北陸</text>
+                </g>
+
+                <!-- Kansai -->
+                <g class="map-region-group" data-region="kansai" tabindex="0" role="button" aria-label="関西の鉄道を見る" filter="url(#mapShadow)">
+                  <path
+                    class="map-region-shape"
+                    fill="#1C3D6E"
+                    d="M276,304 L322,302 L326,336 L342,356 L328,390 L294,404 L276,382 L284,352 L264,336 Z"
+                  />
+                  <text class="map-region-label" x="304" y="352">関西</text>
+                </g>
+
+                <!-- Chugoku -->
+                <g class="map-region-group" data-region="chugoku" tabindex="0" role="button" aria-label="中国の鉄道を見る" filter="url(#mapShadow)">
+                  <path
+                    class="map-region-shape"
+                    fill="#6B4E9B"
+                    d="M168,318 L224,304 L276,304 L264,336 L252,354 L196,358 L162,364 L152,342 Z"
+                  />
+                  <text class="map-region-label" x="218" y="336">中国</text>
+                </g>
+
+                <!-- Shikoku -->
+                <g class="map-region-group" data-region="shikoku" tabindex="0" role="button" aria-label="四国の鉄道を見る" filter="url(#mapShadow)">
+                  <path
+                    class="map-region-shape"
+                    fill="#D97706"
+                    d="M196,374 L242,366 L266,380 L256,412 L218,410 L188,420 L180,394 Z"
+                  />
+                  <text class="map-region-label" x="224" y="396">四国</text>
+                </g>
+
+                <!-- Kyushu & Okinawa Inset -->
+                <g class="map-region-group" data-region="kyushu" tabindex="0" role="button" aria-label="九州・沖縄の鉄道を見る" filter="url(#mapShadow)">
+                  <path
+                    class="map-region-shape"
+                    fill="#B81D24"
+                    d="M104,344 L148,348 L156,378 L150,418 L128,452 L106,448 L108,418 L86,396 L84,368 Z"
+                  />
+                  <!-- Okinawa Inset Box -->
+                  <rect x="24" y="394" width="54" height="68" rx="6" fill="rgba(255,255,255,0.68)" stroke="#9ab0c2" stroke-width="1.2" stroke-dasharray="3 2" />
+                  <path
+                    class="map-region-shape"
+                    fill="#B81D24"
+                    d="M54,406 L64,412 L52,442 L40,446 L38,434 L48,414 Z"
+                  />
+                  <text class="map-region-label" x="122" y="396">九州</text>
+                  <text x="51" y="457" text-anchor="middle" font-size="9.5" font-weight="700" fill="#14263D">沖縄</text>
+                </g>
+
+                <!-- Stylized Shinkansen Spine Overlay -->
+                <path
+                  class="map-shinkansen-line"
+                  d="M446,134 L444,162 L462,216 L438,292 L434,332 L386,348 L348,344 L298,346 L236,348 L164,354 L126,364 L122,440"
+                />
+                <path
+                  class="map-shinkansen-line"
+                  d="M434,316 L378,294 L334,296 L316,322"
+                />
+              </svg>
+            </div>
+
+            <div class="region-quick-btns" id="region-quick-btns" aria-label="地方クイック切替"></div>
+
+            <div class="map-legend">
+              <span>白点線：全国新幹線ネットワークの骨格（北海道〜九州）</span>
+              <span>全8地方・47都道府県対応</span>
+            </div>
+          </div>
+
+          <aside class="region-detail-card" id="region-detail-card" aria-live="polite">
+            <!-- Populated by app.js -->
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTION 2: NATIONWIDE RAILWAY LINES & STOPPING STATIONS EXPLORER
+         =================================================================== -->
+    <section class="section" id="explorer" aria-labelledby="explorer-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">02 / LINES &amp; STOPPING STATIONS EXPLORER</span>
+            <h2 id="explorer-heading">全国鉄道路線＆止まる駅エクスプローラー</h2>
+          </div>
+          <p class="section-desc">
+            路線を選ぶと、列車種別（のぞみ・新快速・特急・急行・各停など）ごとの停車駅・通過駅、2駅間チェッカー、路線の歴史年表を詳しく確認できます。
+          </p>
+        </div>
+
+        <!-- Category & Filter Bar -->
+        <div class="explorer-controls">
+          <div class="category-tabs" id="category-tabs" role="tablist" aria-label="路線カテゴリ">
+            <button type="button" class="cat-tab is-active" data-cat="all" role="tab" aria-selected="true">すべて <span class="cat-count" id="cnt-all"></span></button>
+            <button type="button" class="cat-tab" data-cat="shinkansen" role="tab" aria-selected="false">新幹線 <span class="cat-count" id="cnt-shinkansen"></span></button>
+            <button type="button" class="cat-tab" data-cat="jr" role="tab" aria-selected="false">JR幹線・特急 <span class="cat-count" id="cnt-jr"></span></button>
+            <button type="button" class="cat-tab" data-cat="private" role="tab" aria-selected="false">大手私鉄 <span class="cat-count" id="cnt-private"></span></button>
+            <button type="button" class="cat-tab" data-cat="subway" role="tab" aria-selected="false">地下鉄・モノレール <span class="cat-count" id="cnt-subway"></span></button>
+            <button type="button" class="cat-tab" data-cat="local" role="tab" aria-selected="false">ローカル・観光鉄道 <span class="cat-count" id="cnt-local"></span></button>
+          </div>
+
+          <div class="filter-row">
+            <label class="sr-only" for="line-filter-input">路線名・駅名・事業者で絞り込み</label>
+            <input
+              type="search"
+              id="line-filter-input"
+              class="filter-input"
+              placeholder="路線名・駅名・都道府県で絞り込み（例：博多、江ノ電、甲子園）"
+            />
+            <label class="sr-only" for="region-filter-select">地方で絞り込み</label>
+            <select id="region-filter-select" class="filter-select">
+              <option value="all">すべての地方（全国）</option>
+              <option value="hokkaido">北海道</option>
+              <option value="tohoku">東北</option>
+              <option value="kanto">関東</option>
+              <option value="chubu">中部・北陸</option>
+              <option value="kansai">関西</option>
+              <option value="chugoku">中国</option>
+              <option value="shikoku">四国</option>
+              <option value="kyushu">九州・沖縄</option>
+            </select>
+            <label class="sr-only" for="operator-filter-select">事業者で絞り込み</label>
+            <select id="operator-filter-select" class="filter-select">
+              <option value="all">すべての鉄道会社</option>
+            </select>
+            <div class="filter-status" id="explorer-count-status">表示中：--路線</div>
+          </div>
+        </div>
+
+        <!-- Master-Detail Explorer -->
+        <div class="explorer-grid">
+          <div class="line-catalog" aria-label="収録路線一覧">
+            <div class="line-catalog-head">
+              <span>収録路線リスト</span>
+              <span class="mono" id="catalog-count-label">-- / --</span>
+            </div>
+            <div class="line-list" id="line-list">
+              <!-- Populated by app.js -->
+            </div>
+          </div>
+
+          <article class="line-detail-panel" id="line-detail-panel" aria-live="polite">
+            <!-- Populated by app.js -->
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SPONSOR BANNER 1: MID-PAGE EDITORIAL PR FOR HISATORNOTEBOOK
+         =================================================================== -->
+    <aside class="sponsor-section" aria-label="PR・スポンサー案内：HisatorNotebook">
+      <div class="container">
+        <div class="sponsor-card">
+          <div class="sponsor-logo-wrap">
+            <img
+              src="./assets/hisator-logo.png"
+              alt="HisatorNotebook 公式アプリアイコン"
+              width="78"
+              height="78"
+              loading="eager"
+            />
+          </div>
+          <div class="sponsor-content">
+            <span class="sponsor-pr-tag">PR / SPONSORED</span>
+            <h3>鉄道旅の行程表も、歴史年表や資格勉強も 1 つに — HisatorNotebook</h3>
+            <p>
+              <strong>HisatorNotebook</strong> は、階層マインドマップ・自由ノート・PDFへの直接ペン書き込み・Office / Markdown 編集・広告なしの集中動画学習・3大AI（ChatGPT / Gemini / Claude）＆3大 AI CLI 統合・交通系ICカード読み取り機能まで備えたオールインワン・ワークスペース（Windows / Android・30言語対応）。乗り鉄のルート計画や時刻表PDFメモ、日本の鉄道史整理にも活躍します。
+            </p>
+            <div class="sponsor-features">
+              <span class="sponsor-feat-tag">マインドマップ＆ノート</span>
+              <span class="sponsor-feat-tag">PDF直接書き込み</span>
+              <span class="sponsor-feat-tag">交通系ICカード読取</span>
+              <span class="sponsor-feat-tag">3大AI &amp; AI CLI連携</span>
+              <span class="sponsor-feat-tag">Windows / Android</span>
+            </div>
+          </div>
+          <div class="sponsor-cta-col">
+            <a
+              id="ad-mid-cta"
+              class="sponsor-cta-btn"
+              href="https://hisator-notebook.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              HisatorNotebook 公式サイトへ ↗
+            </a>
+            <span class="sponsor-sub-note">Freeプランあり・hisator-notebook.com</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===================================================================
+         SECTION 3: 155 YEARS OF JAPANESE RAILWAY HISTORY CHRONICLE
+         =================================================================== -->
+    <section class="section section-alt" id="history" aria-labelledby="history-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">03 / 155 YEARS CHRONICLE (1872–2026)</span>
+            <h2 id="history-heading">日本の鉄道史 155年クロニクル</h2>
+          </div>
+          <p class="section-desc">
+            明治の「陸蒸気」から鉄道国有化、地下鉄・新幹線誕生、国鉄分割民営化、ICカード革命、そして2024年北陸新幹線敦賀延伸まで、7つの時代区分で振り返ります。
+          </p>
+        </div>
+
+        <div class="era-grid" id="era-grid" role="tablist" aria-label="鉄道史の時代区分">
+          <!-- Populated by app.js -->
+        </div>
+
+        <div class="era-overview-box" id="era-overview-box" aria-live="polite">
+          <!-- Populated by app.js -->
+        </div>
+
+        <div class="timeline-filters">
+          <div class="timeline-tag-btns" id="timeline-tag-btns" aria-label="テーマ別フィルター">
+            <!-- Populated by app.js -->
+          </div>
+          <button type="button" class="btn-secondary" id="timeline-show-all-btn">全時代を一覧表示</button>
+        </div>
+
+        <div class="timeline-list" id="timeline-list">
+          <!-- Populated by app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTION 4: RAILWAY TECHNOLOGY & TERMINOLOGY GUIDE
+         =================================================================== -->
+    <section class="section" id="glossary" aria-labelledby="glossary-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">04 / RAILWAY MECHANICS &amp; TERMINOLOGY</span>
+            <h2 id="glossary-heading">日本の鉄道がもっと面白くなる仕組み・技術図鑑</h2>
+          </div>
+          <p class="section-desc">
+            なぜ日本の在来線は狭軌（1,067mm）で新幹線は標準軌（1,435mm）なのか？直流と交流、スイッチバック、複々線、第三セクターなど鉄道の基礎知識を解説。
+          </p>
+        </div>
+
+        <div class="glossary-grid" id="glossary-grid">
+          <!-- Populated by app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTION 5: JAPAN RAILWAY QUIZ
+         =================================================================== -->
+    <section class="section section-alt" id="quiz" aria-labelledby="quiz-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">05 / JAPAN RAILWAY QUIZ</span>
+            <h2 id="quiz-heading">日本鉄道検定クイズ（全12問）</h2>
+          </div>
+          <p class="section-desc">
+            鉄道の歴史・止まる駅・軌間・最長路線から出題。全問挑戦して「鉄道博士」の称号を目指しましょう。
+          </p>
+        </div>
+
+        <div class="quiz-shell" id="quiz-shell">
+          <!-- Populated by app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SPONSOR BANNER 2: COMPACT PRE-FOOTER PR STRIP
+         =================================================================== -->
+    <aside class="sponsor-section" aria-label="PR・スポンサー案内：HisatorNotebook（フッター前）">
+      <div class="container">
+        <div class="sponsor-strip">
+          <div class="sponsor-strip-left">
+            <img
+              class="sponsor-strip-logo"
+              src="./assets/hisator-logo.png"
+              alt="HisatorNotebook アイコン"
+              width="44"
+              height="44"
+              loading="eager"
+            />
+            <div>
+              <div class="sponsor-strip-title">
+                <span class="sponsor-pr-tag" style="margin:0;">PR</span>
+                <span>HisatorNotebook — マップもノートもPDFも動画も 1 つに</span>
+              </div>
+              <p class="sponsor-strip-desc">
+                Windows / Android 対応。階層マインドマップ・PDF直接書き込み・AI連携で、旅行記・学習ノート・資料整理を軽快に。
+              </p>
+            </div>
+          </div>
+          <a
+            id="ad-bottom-cta"
+            class="sponsor-cta-btn"
+            href="https://hisator-notebook.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            hisator-notebook.com へ ↗
+          </a>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- =====================================================================
+       SITE FOOTER WITH VISITOR COUNTER PANEL
+       ===================================================================== -->
+  <footer class="site-footer" id="visitor-counter">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand">日本鉄道大鑑 — Japan Railway Atlas</div>
+          <p class="footer-desc">
+            1872年（明治5年）の新橋〜横浜開業から現代に至る日本の鉄道史と、全国47都道府県を網羅する新幹線・JR全6社・大手私鉄全16社・主要地下鉄・沖縄ゆいレール・名ローカル線の停車駅ガイド。各路線の停車駅パターン・営業キロは標準的な定期列車ダイヤ（2024〜2026年基準）をもとに構成しています。乗車前には各鉄道事業者の最新時刻表をご確認ください。
+          </p>
+          <div class="footer-links">
+            <a href="#region-map">全国マップ</a>
+            <a href="#explorer">路線と停車駅</a>
+            <a href="#history">鉄道155年史</a>
+            <a href="#glossary">仕組み・技術</a>
+            <a href="#quiz">鉄道検定クイズ</a>
+            <a href="https://hisator-notebook.com/" target="_blank" rel="noopener noreferrer">HisatorNotebook (PR) ↗</a>
+          </div>
+        </div>
+
+        <!-- Visitor Counter Widget -->
+        <section class="vc-panel" aria-labelledby="vc-panel-heading">
+          <div class="vc-panel-head">
+            <h3 id="vc-panel-heading">来客数カウンター</h3>
+            <span class="vc-status">
+              <span class="vc-dot" id="vc-status-dot" aria-hidden="true"></span>
+              <span id="vc-status-note">集計中...</span>
+            </span>
+          </div>
+          <div class="vc-stats-grid">
+            <div class="vc-stat-box">
+              <span class="vc-stat-label">累計来客数</span>
+              <span class="vc-stat-num" id="footer-visitor-count">--</span>
+            </div>
+            <div class="vc-stat-box">
+              <span class="vc-stat-label">本日 (JST)</span>
+              <span class="vc-stat-num" id="today-visitor-count">--</span>
+            </div>
+            <div class="vc-stat-box">
+              <span class="vc-stat-label">あなたの訪問</span>
+              <span class="vc-stat-num" id="personal-visit-count">--</span>
+            </div>
+          </div>
+          <p class="vc-panel-note">
+            同一ブラウザセッション内のリロード重複加算を自動防止し、日本標準時（JST）基準で日別・累計の来客数をリアルタイム集計しています。
+          </p>
+        </section>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 日本鉄道大鑑（Japan Railway Atlas）</span>
+        <span>
+          Hosted on GitHub Pages · Sponsored by
+          <a href="https://hisator-notebook.com/" target="_blank" rel="noopener noreferrer">HisatorNotebook</a>
+        </span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts (ordered by dependency) -->
+  <script src="./js/data-railways-1.js"></script>
+  <script src="./js/data-railways-2.js"></script>
+  <script src="./js/data-history.js"></script>
+  <script src="./js/counter.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
