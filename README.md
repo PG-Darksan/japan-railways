@@ -2,7 +2,7 @@
 
 日本全国の鉄道の歴史と、各路線・列車種別ごとの「止まる駅」が一目でわかるインタラクティブWeb図鑑です。
 
-🌐 **公開URL（GitHub Pages）**: https://pg-darksan.github.io/japan-railways/
+🌐 **公開URL（GitHub Pages）**: https://japan-railways.hisator-notebook.com/
 
 ## 主な機能
 
