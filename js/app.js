@@ -700,7 +700,7 @@
     const stB = line.stations[toIdx];
     if (!stA || !stB) return "";
     if (fromIdx === toIdx) {
-      return `<span>出発駅と到着駅に異なる駅を選択すると、区間距離と停車する最速種別を確認できます。</span>`;
+      return `<span>出発駅と到着駅に異なる駅を選択すると、区間距離と停車する最速種別を表示</span>`;
     }
 
     const start = Math.min(fromIdx, toIdx);
@@ -733,7 +733,7 @@
     } else if (usableSome.length > 0) {
       recHtml = `<span>利用可能種別：<strong>${esc(usableSome[0].svc.name)}</strong>（一部列車停車・時刻要確認）</span>`;
     } else {
-      recHtml = `<span>系統が分岐する区間、または途中駅での乗換が必要です。</span>`;
+      recHtml = `<span>系統が分岐する区間、または途中駅での乗換が必要</span>`;
     }
 
     return `
@@ -1012,7 +1012,7 @@
     if (state.activeEra === "all") {
       overviewBox.innerHTML = `
         <h3>日本の鉄道 155年の全体像（1872〜2026）</h3>
-        <p>上の7つの時代区分ボタンを選ぶと、各時代の詳細解説と該当する出来事だけを抽出して読めます。現在すべての時代（全${TIMELINE.length}件）を表示しています。</p>
+        <p>上の7つの時代区分ボタンを選ぶと、各時代の詳細解説と該当する出来事だけを表示。今はすべての時代（全${TIMELINE.length}件）を表示中</p>
       `;
       if (showAllBtn) showAllBtn.textContent = "全時代を表示中";
     } else {
