@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>日本鉄道大鑑 — 55路線の停車駅と155年の鉄道史</title>
-  <meta name="description" content="新幹線・JR全6社・大手私鉄16社・地下鉄・ローカル線など55路線979駅の種別ごとの停車駅を路線図と一覧表で示す非公式図鑑。2駅間の停車チェッカー、1872年からの鉄道史年表、技術用語、12問のクイズもある" />
+  <title>日本鉄道大鑑 — 55路線の停車駅・155年の鉄道史・133本の解説動画</title>
+  <meta name="description" content="新幹線・JR全6社・大手私鉄16社・地下鉄・ローカル線など55路線979駅の種別ごとの停車駅を路線図と一覧表で示す非公式図鑑。全路線・8地方・鉄道史年表・技術図鑑・クイズに対応する133本の解説ショート動画も収録" />
   <link rel="canonical" href="https://japan-railways.hisator-notebook.com/" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="日本鉄道大鑑 — 55路線の停車駅と155年の鉄道史" />
-  <meta property="og:description" content="新幹線・JR全6社・大手私鉄16社・地下鉄・ローカル線など55路線979駅の種別ごとの停車駅を路線図と一覧表で示す非公式図鑑。2駅間の停車チェッカー、1872年からの鉄道史年表、技術用語、12問のクイズもある" />
+  <meta property="og:title" content="日本鉄道大鑑 — 55路線の停車駅・155年の鉄道史・133本の解説動画" />
+  <meta property="og:description" content="新幹線・JR全6社・大手私鉄16社・地下鉄・ローカル線など55路線979駅の種別ごとの停車駅を路線図と一覧表で示す非公式図鑑。全路線・8地方・鉄道史年表・技術図鑑・クイズに対応する133本の解説ショート動画も収録" />
   <meta property="og:url" content="https://japan-railways.hisator-notebook.com/" />
   <meta property="og:site_name" content="日本鉄道大鑑" />
   <meta property="og:locale" content="ja_JP" />
@@ -16,7 +16,7 @@
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"日本鉄道大鑑","alternateName":"Japan Railway Atlas","url":"https://japan-railways.hisator-notebook.com/","description":"新幹線・JR全6社・大手私鉄16社・地下鉄・ローカル線など55路線979駅の種別ごとの停車駅を路線図と一覧表で示す非公式図鑑。2駅間の停車チェッカー、1872年からの鉄道史年表、技術用語、12問のクイズもある","inLanguage":"ja"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"日本鉄道大鑑","alternateName":"Japan Railway Atlas","url":"https://japan-railways.hisator-notebook.com/","description":"新幹線・JR全6社・大手私鉄16社・地下鉄・ローカル線など55路線979駅の種別ごとの停車駅を路線図と一覧表で示す非公式図鑑。全路線・8地方・鉄道史年表・技術図鑑・クイズに対応する133本の解説ショート動画も収録","inLanguage":"ja"}</script>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -48,6 +48,7 @@
         <a href="#history">鉄道155年史</a>
         <a href="#glossary">仕組み・技術</a>
         <a href="#quiz">鉄道検定</a>
+        <a href="#videos">解説動画</a>
       </nav>
 
       <div class="header-actions">
@@ -129,12 +130,12 @@
               <span class="metric-label">種別別・停車駅収録</span>
             </div>
             <div class="metric-item">
-              <span class="metric-val">47<small>都道府県</small></span>
-              <span class="metric-label">北海道〜沖縄 完全網羅</span>
+              <span class="metric-val" id="stat-videos-count">133<small>本</small></span>
+              <span class="metric-label">音声・字幕付き解説動画</span>
             </div>
             <div class="metric-item">
               <span class="metric-val">155<small>年</small></span>
-              <span class="metric-label">1872年からの鉄道史</span>
+              <span class="metric-label">47都道府県・1872年〜</span>
             </div>
           </div>
         </div>
@@ -153,6 +154,16 @@
               <span class="mono">1872–2026</span>
             </figcaption>
           </figure>
+          <div class="hero-video-bar" id="hero-video-bar">
+            <button type="button" class="hero-video-play-btn" id="hero-overview-play-btn">
+              <span class="hero-video-play-icon" aria-hidden="true">▶</span>
+              <span class="hero-video-play-copy">
+                <strong>解説ショート動画（全133本）を再生</strong>
+                <span>155年でたどる日本の鉄道ダイジェスト・字幕＆音声付き</span>
+              </span>
+            </button>
+            <a href="#videos" class="hero-video-all-link">全動画一覧 ↓</a>
+          </div>
         </div>
       </div>
     </section>
@@ -464,6 +475,47 @@
     </section>
 
     <!-- ===================================================================
+         SECTION 6: JAPAN RAILWAY SHORT EXPLAINER VIDEO THEATER (133 VIDEOS)
+         =================================================================== -->
+    <section class="section" id="videos" aria-labelledby="videos-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">06 / SHORT EXPLAINER VIDEO THEATER</span>
+            <h2 id="videos-heading">日本鉄道 解説ショート動画シアター（全<span id="videos-heading-count">133</span>本）</h2>
+          </div>
+          <p class="section-desc">
+            全55路線・全国8地方・7つの時代・155年年表42件・技術図鑑8項目・検定クイズ12問すべてを縦型ショート動画（日本語音声・字幕・BGM付き）で収録
+          </p>
+        </div>
+
+        <div class="video-controls">
+          <div class="category-tabs" id="video-group-tabs" role="tablist" aria-label="動画カテゴリ">
+            <!-- Populated by app.js -->
+          </div>
+          <div class="video-filter-row">
+            <label class="sr-only" for="video-search-input">動画タイトル・路線名・年号で検索</label>
+            <input
+              type="search"
+              id="video-search-input"
+              class="filter-input"
+              placeholder="路線名・地方・年号・技術用語で動画を検索（例：新幹線、軌間、1964、沖縄）"
+            />
+            <div class="filter-status" id="video-count-status">表示中：--本</div>
+          </div>
+        </div>
+
+        <div class="video-gallery-grid" id="video-gallery-grid">
+          <!-- Populated by app.js -->
+        </div>
+
+        <div class="video-gallery-more-wrap" id="video-gallery-more-wrap" hidden>
+          <button type="button" class="btn-secondary" id="video-gallery-more-btn">さらに動画を表示</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
          PR (PRE-FOOTER)
          =================================================================== -->
     <aside class="sponsor-section" aria-label="PR：HisatorNotebook">
@@ -494,7 +546,7 @@
         <div>
           <div class="footer-brand">日本鉄道大鑑 — Japan Railway Atlas</div>
           <p class="footer-desc">
-            1872年（明治5年）の新橋〜横浜開業からの日本の鉄道史と、47都道府県の新幹線・JR全6社・大手私鉄全16社・主要地下鉄・沖縄ゆいレール・ローカル線の停車駅ガイド。鉄道事業者とは関係の無い非公式サイト。停車駅パターン・営業キロは標準的な定期列車ダイヤ（2024〜2026年基準）による。乗車前に各鉄道事業者の最新時刻表を確認
+            1872年（明治5年）の新橋〜横浜開業からの日本の鉄道史と、47都道府県の新幹線・JR全6社・大手私鉄全16社・主要地下鉄・沖縄ゆいレール・ローカル線の停車駅ガイド・解説ショート動画集。鉄道事業者とは関係の無い非公式サイト。停車駅パターン・営業キロは標準的な定期列車ダイヤ（2024〜2026年基準）による。乗車前に各鉄道事業者の最新時刻表を確認
           </p>
           <div class="footer-links">
             <a href="#region-map">全国マップ</a>
@@ -502,6 +554,7 @@
             <a href="#history">鉄道155年史</a>
             <a href="#glossary">仕組み・技術</a>
             <a href="#quiz">鉄道検定クイズ</a>
+            <a href="#videos">解説動画</a>
             <a href="https://hisator-notebook.com/" target="_blank" rel="sponsored noopener noreferrer">HisatorNotebook (PR) ↗</a>
           </div>
         </div>
@@ -545,10 +598,50 @@
     </div>
   </footer>
 
+  <!-- =====================================================================
+       GLOBAL VIDEO THEATER MODAL (LAZY-LOADED 9:16 PLAYER)
+       ===================================================================== -->
+  <div class="video-modal" id="video-modal" role="dialog" aria-modal="true" aria-labelledby="video-modal-title" hidden>
+    <div class="video-modal-backdrop" id="video-modal-backdrop"></div>
+    <div class="video-modal-dialog">
+      <button type="button" class="video-modal-close" id="video-modal-close" aria-label="動画を閉じる">✕</button>
+      <div class="video-modal-body">
+        <div class="video-modal-stage" id="video-modal-stage">
+          <!-- <video> element injected lazily by app.js -->
+        </div>
+        <div class="video-modal-info">
+          <div class="video-modal-meta">
+            <span class="video-modal-cat" id="video-modal-cat"></span>
+            <span class="video-modal-dur mono" id="video-modal-dur"></span>
+          </div>
+          <h3 class="video-modal-title" id="video-modal-title"></h3>
+          <p class="video-modal-summary" id="video-modal-summary"></p>
+          <div class="video-modal-topics" id="video-modal-topics"></div>
+
+          <div class="video-modal-nav">
+            <button type="button" class="btn-secondary" id="video-modal-prev">← 前の動画</button>
+            <button type="button" class="btn-secondary" id="video-modal-next">次の動画 →</button>
+          </div>
+          <div class="video-modal-jump-wrap" id="video-modal-jump-wrap"></div>
+
+          <div class="video-modal-pr">
+            <img src="./assets/hisator-logo.png" alt="HisatorNotebook アイコン" width="38" height="38" loading="lazy" />
+            <div class="video-modal-pr-text">
+              <div><span class="sponsor-pr-tag" style="margin:0 5px 0 0;">PR</span><strong>HisatorNotebook</strong></div>
+              <span>マインドマップ・ノート・PDF・AI を 1 つに</span>
+            </div>
+            <a class="video-modal-pr-link" href="https://hisator-notebook.com/" target="_blank" rel="sponsored noopener noreferrer">公式 ↗</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Scripts (ordered by dependency) -->
   <script src="./js/data-railways-1.js"></script>
   <script src="./js/data-railways-2.js"></script>
   <script src="./js/data-history.js"></script>
+  <script src="./js/data-videos.js"></script>
   <script src="./js/counter.js"></script>
   <script src="./js/app.js"></script>
 </body>
