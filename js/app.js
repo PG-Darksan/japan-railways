@@ -12,6 +12,14 @@
   const TIMELINE = window.RAILWAY_TIMELINE || [];
   const GLOSSARY = window.RAILWAY_GLOSSARY || [];
   const QUIZ = window.RAILWAY_QUIZ || [];
+  const VIDEOS = window.RAILWAY_VIDEOS || [];
+
+  const VIDEO_BY_ID = Object.create(null);
+  const VIDEO_BY_KEY = Object.create(null);
+  VIDEOS.forEach((v) => {
+    VIDEO_BY_ID[v.id] = v;
+    VIDEO_BY_KEY[`${v.section}:${v.targetId}`] = v;
+  });
 
   const CAT_LABELS = {
     all: "すべて",
@@ -22,6 +30,21 @@
     local: "ローカル・観光鉄道"
   };
 
+  const VIDEO_GROUPS = [
+    { id: "all", label: "すべて" },
+    { id: "overview", label: "総合" },
+    { id: "shinkansen", label: "新幹線" },
+    { id: "jr", label: "JR幹線・特急" },
+    { id: "private", label: "大手私鉄" },
+    { id: "subway", label: "地下鉄・モノレール" },
+    { id: "local", label: "ローカル・観光" },
+    { id: "region", label: "全国8地方" },
+    { id: "era", label: "7つの時代" },
+    { id: "timeline", label: "155年年表" },
+    { id: "glossary", label: "仕組み・技術" },
+    { id: "quiz", label: "鉄道検定" }
+  ];
+
   /* Application State */
   const state = {
     activeRegionMap: "kanto",
@@ -31,7 +54,7 @@
     searchQuery: "",
     selectedLineId: RAILWAYS[0] ? RAILWAYS[0].id : null,
     selectedServiceIdx: 0,
-    detailMode: "diagram", // "diagram" | "matrix" | "history"
+    detailMode: "diagram", // "diagram" | "matrix" | "history" | "video"
     highlightedStationName: null,
     tripFromIdx: 0,
     tripToIdx: 1,
@@ -39,7 +62,12 @@
     activeTimelineTag: "all",
     quizIndex: 0,
     quizScore: 0,
-    quizAnswered: false
+    quizAnswered: false,
+    videoGroup: "all",
+    videoSearch: "",
+    videoVisibleLimit: 16,
+    modalVideoId: null,
+    modalPlaylist: []
   };
 
   /* Utility: Safe HTML escaping */
@@ -63,6 +91,152 @@
     return RAILWAYS.find((l) => l.id === id) || RAILWAYS[0];
   }
 
+  function getVideo(section, targetId) {
+    return VIDEO_BY_KEY[`${section}:${String(targetId)}`] || null;
+  }
+
+  function formatDuration(sec) {
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${m}:${String(rem).padStart(2, "0")}`;
+  }
+
+  function pauseAllVideos(exceptEl) {
+    document.querySelectorAll("video").forEach((v) => {
+      if (exceptEl && v === exceptEl) return;
+      if (!v.paused) {
+        try {
+          v.pause();
+        } catch (_) {
+          // ignore
+        }
+      }
+    });
+  }
+
+  function createVideoElement(video, autoplay) {
+    const v = document.createElement("video");
+    v.className = "inline-video-el";
+    v.controls = true;
+    v.playsInline = true;
+    v.setAttribute("playsinline", "");
+    v.preload = "metadata";
+    if (video.poster) v.poster = video.poster;
+
+    const src = document.createElement("source");
+    src.src = video.src;
+    src.type = "video/mp4";
+    v.appendChild(src);
+
+    if (video.vtt) {
+      const tr = document.createElement("track");
+      tr.kind = "subtitles";
+      tr.srclang = "ja";
+      tr.label = "日本語字幕";
+      tr.src = video.vtt;
+      v.appendChild(tr);
+    }
+
+    v.addEventListener("play", () => pauseAllVideos(v));
+    if (autoplay) {
+      const p = v.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    }
+    return v;
+  }
+
+  function buildInlineVideoCardHtml(video, compactLabel) {
+    if (!video) return "";
+    const dur = formatDuration(video.duration);
+    return `
+      <div class="inline-video-card" data-inline-video-id="${esc(video.id)}">
+        <div class="inline-video-preview">
+          <button type="button" class="inline-video-thumb-btn" data-inline-play aria-label="${esc(video.title)}を再生">
+            <img class="inline-video-thumb" src="${esc(video.poster)}" alt="" loading="lazy" decoding="async" />
+            <span class="inline-video-play-ring" aria-hidden="true">▶</span>
+            <span class="inline-video-dur">${esc(dur)}</span>
+          </button>
+          <div class="inline-video-info">
+            <div class="inline-video-meta">
+              <span class="inline-video-badge">▶ ${esc(compactLabel || "解説ショート動画")}</span>
+              <span class="inline-video-submeta mono">${esc(dur)} ・ 音声・字幕付</span>
+            </div>
+            <div class="inline-video-title">${esc(video.title)}</div>
+            <div class="inline-video-actions">
+              <button type="button" class="inline-video-btn" data-inline-play>▶ ここで再生</button>
+              <button type="button" class="inline-video-btn is-ghost" data-modal-play="${esc(video.id)}">シアターで拡大</button>
+            </div>
+          </div>
+        </div>
+        <div class="inline-video-stage" hidden>
+          <div class="inline-video-mount"></div>
+          <div class="inline-video-stage-bar">
+            <span>${esc(video.title)}</span>
+            <button type="button" class="inline-video-close" data-inline-close>閉じる</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindInlineVideoCards(root) {
+    if (!root) return;
+    root.querySelectorAll(".inline-video-card[data-inline-video-id]").forEach((card) => {
+      if (card.dataset.videoBound === "1") return;
+      card.dataset.videoBound = "1";
+      const vidId = card.dataset.inlineVideoId;
+      const video = VIDEO_BY_ID[vidId];
+      if (!video) return;
+      const stage = card.querySelector(".inline-video-stage");
+      const mount = card.querySelector(".inline-video-mount");
+      let videoEl = null;
+
+      const openInline = () => {
+        if (!stage || !mount) return;
+        if (!videoEl) {
+          videoEl = createVideoElement(video, true);
+          mount.innerHTML = "";
+          mount.appendChild(videoEl);
+        } else {
+          pauseAllVideos(videoEl);
+          const p = videoEl.play();
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        }
+        stage.hidden = false;
+      };
+
+      const closeInline = () => {
+        if (videoEl && !videoEl.paused) {
+          try {
+            videoEl.pause();
+          } catch (_) {}
+        }
+        if (stage) stage.hidden = true;
+      };
+
+      card.querySelectorAll("[data-inline-play]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (stage && !stage.hidden) {
+            closeInline();
+          } else {
+            openInline();
+          }
+        });
+      });
+
+      const closeBtn = card.querySelector("[data-inline-close]");
+      if (closeBtn) closeBtn.addEventListener("click", closeInline);
+
+      card.querySelectorAll("[data-modal-play]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          closeInline();
+          openVideoModal(btn.dataset.modalPlay);
+        });
+      });
+    });
+  }
+
   function getStopStatus(station, serviceIdx) {
     const ch = (station.stopPattern || "S").charAt(serviceIdx) || "S";
     if (ch === "S") return "stop";
@@ -82,9 +256,26 @@
   function initHeroStats() {
     const linesEl = document.getElementById("stat-lines-count");
     const stationsEl = document.getElementById("stat-stations-count");
+    const videosEl = document.getElementById("stat-videos-count");
+    const headingCountEl = document.getElementById("videos-heading-count");
     const totalStations = RAILWAYS.reduce((sum, l) => sum + l.stations.length, 0);
     if (linesEl) linesEl.innerHTML = `${RAILWAYS.length}<small>路線</small>`;
     if (stationsEl) stationsEl.innerHTML = `${totalStations.toLocaleString("ja-JP")}<small>駅</small>`;
+    if (videosEl && VIDEOS.length > 0) videosEl.innerHTML = `${VIDEOS.length}<small>本</small>`;
+    if (headingCountEl && VIDEOS.length > 0) headingCountEl.textContent = String(VIDEOS.length);
+
+    const heroPlayBtn = document.getElementById("hero-overview-play-btn");
+    if (heroPlayBtn) {
+      if (VIDEOS.length === 0) {
+        const bar = document.getElementById("hero-video-bar");
+        if (bar) bar.hidden = true;
+      } else {
+        heroPlayBtn.addEventListener("click", () => {
+          const ov = VIDEO_BY_ID["overview-japan-railways"] || VIDEOS[0];
+          if (ov) openVideoModal(ov.id);
+        });
+      }
+    }
   }
 
   function initMobileMenu() {
@@ -329,6 +520,7 @@
     const regionLines = RAILWAYS.filter(
       (l) => l.region === reg.id || (Array.isArray(l.regions) && l.regions.includes(reg.id))
     );
+    const regionVideo = getVideo("region", reg.id);
 
     card.innerHTML = `
       <div>
@@ -341,6 +533,8 @@
         </div>
         <p class="region-opened" style="margin-top:10px;">鉄道史の始まり：${esc(reg.opened)}</p>
         <p class="region-summary" style="margin-top:8px;">${esc(reg.highlight)}</p>
+
+        ${buildInlineVideoCardHtml(regionVideo, `${reg.name}エリア解説動画`)}
 
         <div class="region-meta-block" style="margin-top:14px;">
           <span class="region-meta-label">対象都道府県（${reg.prefs.length}）</span>
@@ -380,6 +574,8 @@
         ${esc(reg.name)}エリアの路線で絞り込む ↓
       </button>
     `;
+
+    bindInlineVideoCards(card);
 
     card.querySelectorAll("[data-jump-line]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -594,6 +790,7 @@
     if (!panel || !line) return;
 
     const activeService = line.services[state.selectedServiceIdx] || line.services[0];
+    const lineVideo = getVideo("line", line.id);
 
     panel.innerHTML = `
       <div class="signboard-accent-bar" style="background:${esc(line.color)}"></div>
@@ -609,6 +806,11 @@
             <div class="signboard-sub">${esc(line.en)} / ${esc(line.kana)}</div>
             <div class="signboard-section">区間：${esc(line.section)}</div>
           </div>
+          ${
+            lineVideo
+              ? `<button type="button" class="signboard-video-btn" id="signboard-video-btn" data-video-id="${esc(lineVideo.id)}">▶ 解説動画（${esc(formatDuration(lineVideo.duration))}）</button>`
+              : ""
+          }
         </div>
 
         <p class="signboard-summary">${esc(line.summary)}</p>
@@ -645,18 +847,52 @@
             <button type="button" class="mode-tab ${state.detailMode === "history" ? "is-active" : ""}" data-mode="history" role="tab" aria-selected="${state.detailMode === "history"}">
               路線の歴史年表（${line.history.length}）
             </button>
+            ${
+              lineVideo
+                ? `<button type="button" class="mode-tab ${state.detailMode === "video" ? "is-active" : ""}" data-mode="video" role="tab" aria-selected="${state.detailMode === "video"}">
+                    ▶ 解説動画（${esc(formatDuration(lineVideo.duration))}）
+                  </button>`
+                : ""
+            }
           </div>
         </div>
 
         <div id="detail-mode-content">
-          ${renderDetailModeContent(line, activeService)}
+          ${renderDetailModeContent(line, activeService, lineVideo)}
         </div>
       </div>
     `;
 
+    // Bind signboard quick video modal button
+    const sbVidBtn = document.getElementById("signboard-video-btn");
+    if (sbVidBtn) {
+      sbVidBtn.addEventListener("click", () => {
+        const lineIds = VIDEOS.filter((v) => v.section === "line").map((v) => v.id);
+        openVideoModal(sbVidBtn.dataset.videoId, lineIds);
+      });
+    }
+
+    // Mount inline player when on video tab
+    if (state.detailMode === "video" && lineVideo) {
+      const mount = document.getElementById("line-video-tab-mount");
+      if (mount) {
+        mount.innerHTML = "";
+        mount.appendChild(createVideoElement(lineVideo, false));
+      }
+      const openModalBtn = document.getElementById("line-video-modal-open");
+      if (openModalBtn) {
+        openModalBtn.addEventListener("click", () => {
+          pauseAllVideos();
+          const lineIds = VIDEOS.filter((v) => v.section === "line").map((v) => v.id);
+          openVideoModal(lineVideo.id, lineIds);
+        });
+      }
+    }
+
     // Bind mode switch tabs
     panel.querySelectorAll(".mode-tab").forEach((btn) => {
       btn.addEventListener("click", () => {
+        pauseAllVideos();
         state.detailMode = btn.dataset.mode;
         renderLineDetail();
       });
@@ -685,12 +921,21 @@
     }
   }
 
-  function renderDetailModeContent(line, activeService) {
+  function renderDetailModeContent(line, activeService, lineVideo) {
     if (state.detailMode === "matrix") {
       return renderStoppingMatrixHtml(line);
     }
     if (state.detailMode === "history") {
       return renderLineHistoryHtml(line);
+    }
+    if (state.detailMode === "video" && lineVideo) {
+      return `
+        <div class="line-video-tab-wrap">
+          <div id="line-video-tab-mount"></div>
+          <p class="line-video-tab-caption">${esc(lineVideo.summary)}</p>
+          <button type="button" class="btn-secondary" id="line-video-modal-open">シアターモーダルで大きく再生</button>
+        </div>
+      `;
     }
     return renderDiagramHtml(line, activeService);
   }
@@ -999,6 +1244,8 @@
     const showAllBtn = document.getElementById("timeline-show-all-btn");
     if (!overviewBox || !listEl) return;
 
+    pauseAllVideos();
+
     document.querySelectorAll("#era-grid .era-card-btn").forEach((btn) => {
       const active = btn.dataset.era === state.activeEra;
       btn.classList.toggle("is-active", active);
@@ -1010,36 +1257,47 @@
     });
 
     if (state.activeEra === "all") {
+      const ovVideo = getVideo("overview", "top");
       overviewBox.innerHTML = `
         <h3>日本の鉄道 155年の全体像（1872〜2026）</h3>
         <p>上の7つの時代区分ボタンを選ぶと、各時代の詳細解説と該当する出来事だけを表示。今はすべての時代（全${TIMELINE.length}件）を表示中</p>
+        ${buildInlineVideoCardHtml(ovVideo, "155年史ダイジェスト動画")}
       `;
       if (showAllBtn) showAllBtn.textContent = "全時代を表示中";
     } else {
       const era = ERAS.find((e) => e.id === state.activeEra);
+      const eraVideo = era ? getVideo("era", era.id) : null;
       if (era) {
         overviewBox.innerHTML = `
           <h3>${esc(era.label)}（${esc(era.years)}）— ${esc(era.title)}</h3>
           <p>${esc(era.summary)}</p>
+          ${buildInlineVideoCardHtml(eraVideo, `${era.label} 解説動画`)}
         `;
       }
       if (showAllBtn) showAllBtn.textContent = "全時代を一覧表示に戻す";
     }
+    bindInlineVideoCards(overviewBox);
 
-    const items = TIMELINE.filter((t) => {
+    const indexedItems = TIMELINE.map((t, idx) => ({ item: t, idx })).filter(({ item: t }) => {
       if (state.activeEra !== "all" && t.era !== state.activeEra) return false;
       if (state.activeTimelineTag !== "all" && t.tag !== state.activeTimelineTag) return false;
       return true;
     });
 
-    if (items.length === 0) {
+    if (indexedItems.length === 0) {
       listEl.innerHTML = `<div class="search-empty">選択した時代・テーマに該当する年表項目はありません。「全テーマ」または「全時代」をお試しください。</div>`;
       return;
     }
 
-    listEl.innerHTML = items
-      .map((item) => {
+    const timelinePlaylist = indexedItems
+      .map(({ idx }) => getVideo("timeline", idx))
+      .filter(Boolean)
+      .map((v) => v.id);
+
+    listEl.innerHTML = indexedItems
+      .map(({ item, idx }) => {
         const relLine = item.relatedLine ? RAILWAYS.find((l) => l.id === item.relatedLine) : null;
+        const tlVideo = getVideo("timeline", idx);
         return `
           <article class="timeline-item">
             <div class="tl-top">
@@ -1049,12 +1307,19 @@
             <h4 class="tl-title">${esc(item.title)}</h4>
             <p class="tl-text">${esc(item.text)}</p>
             ${
-              relLine
+              tlVideo || relLine
                 ? `
               <div class="tl-action">
-                <button type="button" class="tl-line-jump" data-tl-line="${esc(relLine.id)}">
-                  ${esc(relLine.name)}の停車駅・路線図を見る →
-                </button>
+                ${
+                  tlVideo
+                    ? `<button type="button" class="tl-video-btn" data-tl-video="${esc(tlVideo.id)}">▶ 動画で解説（${esc(formatDuration(tlVideo.duration))}）</button>`
+                    : ""
+                }
+                ${
+                  relLine
+                    ? `<button type="button" class="tl-line-jump" data-tl-line="${esc(relLine.id)}">${esc(relLine.name)}の停車駅・路線図を見る →</button>`
+                    : ""
+                }
               </div>
             `
                 : ""
@@ -1063,6 +1328,12 @@
         `;
       })
       .join("");
+
+    listEl.querySelectorAll("[data-tl-video]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openVideoModal(btn.dataset.tlVideo, timelinePlaylist);
+      });
+    });
 
     listEl.querySelectorAll("[data-tl-line]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1084,16 +1355,20 @@
     const grid = document.getElementById("glossary-grid");
     if (!grid) return;
 
-    grid.innerHTML = GLOSSARY.map(
-      (g) => `
-      <article class="glossary-card">
-        <span class="glossary-tag">${esc(g.tag)}</span>
-        <h3>${esc(g.term)}</h3>
-        <p class="glossary-lead">${esc(g.lead)}</p>
-        <p class="glossary-body">${esc(g.body)}</p>
-      </article>
-    `
-    ).join("");
+    grid.innerHTML = GLOSSARY.map((g, idx) => {
+      const gVideo = getVideo("glossary", idx);
+      return `
+        <article class="glossary-card">
+          <span class="glossary-tag">${esc(g.tag)}</span>
+          <h3>${esc(g.term)}</h3>
+          <p class="glossary-lead">${esc(g.lead)}</p>
+          <p class="glossary-body">${esc(g.body)}</p>
+          ${buildInlineVideoCardHtml(gVideo, "図解アニメーション動画")}
+        </article>
+      `;
+    }).join("");
+
+    bindInlineVideoCards(grid);
   }
 
   /* ========================================================================
@@ -1102,6 +1377,8 @@
   function renderQuiz() {
     const shell = document.getElementById("quiz-shell");
     if (!shell || QUIZ.length === 0) return;
+
+    pauseAllVideos();
 
     if (state.quizIndex >= QUIZ.length) {
       const ratio = state.quizScore / QUIZ.length;
@@ -1140,6 +1417,7 @@
     }
 
     const item = QUIZ[state.quizIndex];
+    const qVideo = getVideo("quiz", state.quizIndex);
     const pct = Math.round(((state.quizIndex + (state.quizAnswered ? 1 : 0)) / QUIZ.length) * 100);
 
     shell.innerHTML = `
@@ -1193,16 +1471,284 @@
       feedback.innerHTML = `
         <strong>${isRight ? "正解！" : "残念… 正解は「" + esc(item.choices[item.answer]) + "」"}</strong>
         <span>${esc(item.explain)}</span>
+        ${buildInlineVideoCardHtml(qVideo, `Q.${state.quizIndex + 1} 解説ショート動画`)}
       `;
+      bindInlineVideoCards(feedback);
       feedback.classList.add("is-visible");
       nextBtn.style.display = "inline-flex";
     });
 
     nextBtn.addEventListener("click", () => {
+      pauseAllVideos();
       state.quizIndex += 1;
       state.quizAnswered = false;
       renderQuiz();
     });
+  }
+
+  /* ========================================================================
+     7. Section 06: Short Explainer Video Theater Gallery & Global Modal
+     ======================================================================== */
+  function getFilteredVideos() {
+    const q = norm(state.videoSearch);
+    return VIDEOS.filter((v) => {
+      if (state.videoGroup !== "all" && v.group !== state.videoGroup) return false;
+      if (q) {
+        const hay = norm(`${v.title} ${v.summary} ${v.categoryLabel} ${(v.topics || []).join(" ")}`);
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function initVideoTheater() {
+    const tabsEl = document.getElementById("video-group-tabs");
+    const searchInput = document.getElementById("video-search-input");
+    const moreBtn = document.getElementById("video-gallery-more-btn");
+    const sectionEl = document.getElementById("videos");
+    if (!tabsEl || !sectionEl) return;
+
+    if (VIDEOS.length === 0) {
+      sectionEl.hidden = true;
+      return;
+    }
+
+    tabsEl.innerHTML = VIDEO_GROUPS.map((g) => {
+      const count = g.id === "all" ? VIDEOS.length : VIDEOS.filter((v) => v.group === g.id).length;
+      if (count === 0 && g.id !== "all") return "";
+      const active = g.id === state.videoGroup;
+      return `
+        <button type="button" class="cat-tab ${active ? "is-active" : ""}" data-vgroup="${esc(g.id)}" role="tab" aria-selected="${active}">
+          ${esc(g.label)} <span class="cat-count">(${count})</span>
+        </button>
+      `;
+    }).join("");
+
+    tabsEl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".cat-tab");
+      if (!btn) return;
+      state.videoGroup = btn.dataset.vgroup;
+      state.videoVisibleLimit = state.videoGroup === "all" ? 16 : 48;
+      tabsEl.querySelectorAll(".cat-tab").forEach((b) => {
+        const act = b.dataset.vgroup === state.videoGroup;
+        b.classList.toggle("is-active", act);
+        b.setAttribute("aria-selected", String(act));
+      });
+      renderVideoGallery();
+    });
+
+    if (searchInput) {
+      searchInput.addEventListener("input", () => {
+        state.videoSearch = searchInput.value;
+        state.videoVisibleLimit = 48;
+        renderVideoGallery();
+      });
+    }
+
+    if (moreBtn) {
+      moreBtn.addEventListener("click", () => {
+        state.videoVisibleLimit += 24;
+        renderVideoGallery();
+      });
+    }
+
+    renderVideoGallery();
+  }
+
+  function renderVideoGallery() {
+    const gridEl = document.getElementById("video-gallery-grid");
+    const statusEl = document.getElementById("video-count-status");
+    const moreWrap = document.getElementById("video-gallery-more-wrap");
+    const moreBtn = document.getElementById("video-gallery-more-btn");
+    if (!gridEl) return;
+
+    const filtered = getFilteredVideos();
+    const visible = filtered.slice(0, state.videoVisibleLimit);
+    if (statusEl) statusEl.textContent = `表示中：${visible.length} / ${filtered.length}本`;
+
+    if (filtered.length === 0) {
+      gridEl.innerHTML = `<div class="search-empty" style="grid-column:1 / -1;">条件に一致する解説動画が見つかりません。別のキーワードやカテゴリをお試しください。</div>`;
+      if (moreWrap) moreWrap.hidden = true;
+      return;
+    }
+
+    const playlistIds = filtered.map((v) => v.id);
+    gridEl.innerHTML = visible
+      .map(
+        (v) => `
+      <button type="button" class="video-card" data-open-video="${esc(v.id)}" aria-label="${esc(v.title)}を再生">
+        <span class="video-card-poster-wrap">
+          <img class="video-card-poster" src="${esc(v.poster)}" alt="" loading="lazy" decoding="async" />
+          <span class="video-card-cat">${esc(v.categoryLabel)}</span>
+          <span class="video-card-play" aria-hidden="true">▶</span>
+          <span class="video-card-dur">${esc(formatDuration(v.duration))}</span>
+        </span>
+        <span class="video-card-body">
+          <span class="video-card-title">${esc(v.title)}</span>
+          <span class="video-card-topics">
+            ${(v.topics || []).slice(0, 3).map((tp) => `<span class="video-card-topic">#${esc(tp)}</span>`).join("")}
+          </span>
+        </span>
+      </button>
+    `
+      )
+      .join("");
+
+    gridEl.querySelectorAll("[data-open-video]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openVideoModal(btn.dataset.openVideo, playlistIds);
+      });
+    });
+
+    if (moreWrap && moreBtn) {
+      const rem = filtered.length - visible.length;
+      if (rem > 0) {
+        moreWrap.hidden = false;
+        moreBtn.textContent = `さらに動画を表示（残り${rem}本）`;
+      } else {
+        moreWrap.hidden = true;
+      }
+    }
+  }
+
+  function initVideoModal() {
+    const modal = document.getElementById("video-modal");
+    const backdrop = document.getElementById("video-modal-backdrop");
+    const closeBtn = document.getElementById("video-modal-close");
+    const prevBtn = document.getElementById("video-modal-prev");
+    const nextBtn = document.getElementById("video-modal-next");
+    if (!modal) return;
+
+    if (backdrop) backdrop.addEventListener("click", closeVideoModal);
+    if (closeBtn) closeBtn.addEventListener("click", closeVideoModal);
+
+    if (prevBtn) {
+      prevBtn.addEventListener("click", () => stepModalVideo(-1));
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener("click", () => stepModalVideo(1));
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (modal.hidden) return;
+      if (e.key === "Escape") {
+        closeVideoModal();
+      } else if (e.key === "ArrowLeft") {
+        stepModalVideo(-1);
+      } else if (e.key === "ArrowRight") {
+        stepModalVideo(1);
+      }
+    });
+  }
+
+  function stepModalVideo(delta) {
+    const list = state.modalPlaylist.length > 0 ? state.modalPlaylist : VIDEOS.map((v) => v.id);
+    if (list.length === 0) return;
+    const idx = list.indexOf(state.modalVideoId);
+    const nextIdx = idx < 0 ? 0 : (idx + delta + list.length) % list.length;
+    openVideoModal(list[nextIdx], list);
+  }
+
+  function openVideoModal(videoId, playlistIds) {
+    const modal = document.getElementById("video-modal");
+    const stage = document.getElementById("video-modal-stage");
+    const catEl = document.getElementById("video-modal-cat");
+    const durEl = document.getElementById("video-modal-dur");
+    const titleEl = document.getElementById("video-modal-title");
+    const sumEl = document.getElementById("video-modal-summary");
+    const topicsEl = document.getElementById("video-modal-topics");
+    const jumpWrap = document.getElementById("video-modal-jump-wrap");
+    const video = VIDEO_BY_ID[videoId];
+    if (!modal || !stage || !video) return;
+
+    pauseAllVideos();
+    state.modalVideoId = video.id;
+    state.modalPlaylist = Array.isArray(playlistIds) && playlistIds.length > 0 ? playlistIds : VIDEOS.map((v) => v.id);
+
+    stage.innerHTML = "";
+    const videoEl = createVideoElement(video, true);
+    stage.appendChild(videoEl);
+
+    if (catEl) catEl.textContent = video.categoryLabel;
+    if (durEl) durEl.textContent = `${formatDuration(video.duration)} ・ 音声＆日本語字幕`;
+    if (titleEl) titleEl.textContent = video.title;
+    if (sumEl) sumEl.textContent = video.summary;
+    if (topicsEl) {
+      topicsEl.innerHTML = (video.topics || [])
+        .map((tp) => `<span class="tag-chip">#${esc(tp)}</span>`)
+        .join("");
+    }
+
+    if (jumpWrap) {
+      jumpWrap.innerHTML = "";
+      if (video.section === "line") {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn-primary";
+        b.textContent = "この路線の停車駅・路線図を見る →";
+        b.addEventListener("click", () => {
+          closeVideoModal();
+          state.category = "all";
+          state.regionFilter = "all";
+          state.operatorFilter = "all";
+          state.searchQuery = "";
+          syncExplorerFilterControls();
+          selectLine(video.targetId, null);
+          document.getElementById("explorer").scrollIntoView({ behavior: "smooth" });
+        });
+        jumpWrap.appendChild(b);
+      } else if (video.section === "region") {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn-primary";
+        b.textContent = "全国マップでこの地方を見る →";
+        b.addEventListener("click", () => {
+          closeVideoModal();
+          const regionBtn = document.querySelector(`.region-mini-btn[data-region="${video.targetId}"]`);
+          if (regionBtn) regionBtn.click();
+          document.getElementById("region-map").scrollIntoView({ behavior: "smooth" });
+        });
+        jumpWrap.appendChild(b);
+      } else if (video.section === "era" || video.section === "timeline") {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn-primary";
+        b.textContent = "鉄道155年史クロニクルで見る →";
+        b.addEventListener("click", () => {
+          closeVideoModal();
+          if (video.section === "era") {
+            state.activeEra = video.targetId;
+            state.activeTimelineTag = "all";
+            renderHistory();
+          }
+          document.getElementById("history").scrollIntoView({ behavior: "smooth" });
+        });
+        jumpWrap.appendChild(b);
+      } else if (video.section === "glossary") {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn-primary";
+        b.textContent = "仕組み・技術図鑑を読む →";
+        b.addEventListener("click", () => {
+          closeVideoModal();
+          document.getElementById("glossary").scrollIntoView({ behavior: "smooth" });
+        });
+        jumpWrap.appendChild(b);
+      }
+    }
+
+    modal.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeVideoModal() {
+    const modal = document.getElementById("video-modal");
+    const stage = document.getElementById("video-modal-stage");
+    if (!modal || modal.hidden) return;
+    pauseAllVideos();
+    if (stage) stage.innerHTML = "";
+    modal.hidden = true;
+    document.body.style.overflow = "";
   }
 
   /* ========================================================================
@@ -1217,6 +1763,8 @@
     initHistorySection();
     initGlossary();
     renderQuiz();
+    initVideoTheater();
+    initVideoModal();
 
     if (typeof window.initRailwayVisitorCounter === "function") {
       window.initRailwayVisitorCounter();

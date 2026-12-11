@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<style>
+  :root {
+    --bg1: #0D1B2E;
+    --bg2: #193454;
+    --accent: #E8C468;
+    --line-color: #C24126;
+    --secondary: #38BDF8;
+    --highlight: #34D399;
+    --ink: #14263D;
+    --paper: #FAF7F2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 720px;
+    height: 1280px;
+    overflow: hidden;
+    background: var(--bg1);
+    font-family: "Noto Sans CJK JP", "Hiragino Sans", sans-serif;
+    color: #FFFFFF;
+    -webkit-font-smoothing: antialiased;
+  }
+  .serif {
+    font-family: "Noto Serif CJK JP", "Noto Sans CJK JP", serif;
+  }
+  .mono {
+    font-family: ui-monospace, "DejaVu Sans Mono", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Native 720x1280 (9:16 HD) stage with YouTube Shorts / TikTok / Reels safe-zone framing */
+  .stage {
+    position: relative;
+    width: 720px;
+    height: 1280px;
+    background: radial-gradient(circle at 50% 22%, var(--bg2) 0%, var(--bg1) 78%);
+    overflow: hidden;
+  }
+  .bg-canvas {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 42%, transparent 42%, rgba(5, 11, 20, 0.5) 100%);
+    pointer-events: none;
+  }
+
+  /* Top progress rail */
+  .progress-rail {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 7px;
+    background: rgba(255, 255, 255, 0.14);
+    z-index: 30;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--line-color), var(--accent));
+    box-shadow: 0 0 12px rgba(232, 196, 104, 0.72);
+  }
+
+  /* HUD positioned below top ~9% platform status bars */
+  .hud {
+    position: absolute;
+    top: 108px;
+    left: 44px;
+    right: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 25;
+  }
+  .brand-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    background: rgba(250, 247, 242, 0.96);
+    color: var(--ink);
+    border: 2.5px solid #D4B475;
+    box-shadow: 0 5px 16px rgba(0, 0, 0, 0.36);
+    border-radius: 999px;
+    padding: 5px 15px 5px 8px;
+    font-family: "Noto Serif CJK JP", "Noto Sans CJK JP", serif;
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: 0.04em;
+  }
+  .brand-emblem {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    overflow: hidden;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .genre-pill {
+    background: rgba(255, 255, 255, 0.13);
+    border: 2px solid rgba(255, 255, 255, 0.28);
+    color: #FFFFFF;
+    border-radius: 999px;
+    padding: 5px 13px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .step-pill {
+    background: var(--accent);
+    color: var(--ink);
+    border: 2.5px solid var(--ink);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+  }
+
+  /* Centered safe visual stage (y: 164..792px, clear of top HUD, bottom 27% UI, right action buttons) */
+  .scene-layer {
+    position: absolute;
+    top: 164px;
+    left: 60px;
+    right: 60px;
+    bottom: 488px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 15;
+  }
+  .scene-layer.is-full-height {
+    inset: 0;
+  }
+
+  /* Subtitles positioned in universal safe zone: bottom 27% clear, 86px side margins */
+  .caption-wrap {
+    position: absolute;
+    left: 86px;
+    right: 86px;
+    bottom: 344px;
+    min-height: 126px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 25;
+  }
+  .caption-box {
+    width: 100%;
+    background: rgba(11, 20, 32, 0.93);
+    border: 2.5px solid rgba(255, 255, 255, 0.22);
+    border-top: 5px solid var(--accent);
+    border-radius: 18px;
+    padding: 13px 17px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+    text-align: center;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.48;
+    color: #FFFFFF;
+    letter-spacing: 0.01em;
+    line-break: strict;
+    word-break: normal;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+    white-space: pre-line;
+  }
+  .caption-box .hl {
+    color: #FFE066;
+    text-shadow: 0 2px 10px rgba(255, 224, 102, 0.34);
+  }
+
+  /* Common scene headers */
+  .kicker-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent);
+    color: var(--ink);
+    border: 2.5px solid var(--ink);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.34);
+    border-radius: 999px;
+    padding: 5px 17px;
+    font-size: 17px;
+    font-weight: 900;
+    margin-bottom: 10px;
+  }
+  .kicker-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--line-color);
+    border: 1.5px solid var(--ink);
+    flex-shrink: 0;
+  }
+  .big-headline {
+    text-align: center;
+    font-family: "Noto Serif CJK JP", "Noto Sans CJK JP", serif;
+    font-size: 37px;
+    font-weight: 700;
+    line-height: 1.24;
+    letter-spacing: 0.02em;
+    text-shadow: 0 6px 20px rgba(0, 0, 0, 0.46);
+    white-space: pre-line;
+    line-break: strict;
+    text-wrap: balance;
+  }
+  .insight-headline {
+    text-align: center;
+    font-family: "Noto Serif CJK JP", "Noto Sans CJK JP", serif;
+    font-size: 31px;
+    font-weight: 700;
+    line-height: 1.26;
+    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.42);
+    white-space: pre-line;
+    line-break: strict;
+    text-wrap: balance;
+    margin-bottom: 12px;
+  }
+  .visual-card {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.075);
+    border: 2.5px solid rgba(255, 255, 255, 0.18);
+    border-radius: 22px;
+    padding: 13px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .visual-card > svg {
+    max-width: 100%;
+    height: auto;
+    max-height: 360px;
+  }
+  .intro-scene .visual-card > svg {
+    max-height: 270px;
+  }
+
+  /* Intro highlight pill */
+  .intro-pill {
+    margin-top: 12px;
+    width: 100%;
+    background: linear-gradient(135deg, rgba(20, 38, 61, 0.94), rgba(13, 27, 46, 0.96));
+    border: 3px solid var(--accent);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+    border-radius: 18px;
+    padding: 11px 18px;
+    text-align: center;
+  }
+  .intro-pill.is-answer {
+    background: linear-gradient(135deg, #1E6B45, #145335);
+    border-color: #FFFFFF;
+  }
+  .intro-pill-main {
+    font-size: 26px;
+    font-weight: 900;
+    color: #FFFFFF;
+    line-height: 1.26;
+    line-break: strict;
+  }
+  .intro-pill-sub {
+    margin-top: 4px;
+    font-size: 17px;
+    font-weight: 700;
+    color: #FFE066;
+    line-break: strict;
+  }
+
+  /* Route Stops Visualizer */
+  .route-box {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .route-track-card {
+    background: var(--paper);
+    color: var(--ink);
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+    padding: 13px 16px;
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.28);
+  }
+  .route-track-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    padding-bottom: 7px;
+    border-bottom: 2px solid #E2D9CA;
+  }
+  .route-line-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--ink);
+  }
+  .route-line-chip {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 6px;
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 900;
+  }
+  .route-km-total {
+    font-size: 15px;
+    font-weight: 800;
+    color: #5D6C7D;
+  }
+  .route-nodes {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding-left: 28px;
+  }
+  .route-rail {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    bottom: 10px;
+    width: 6px;
+    border-radius: 4px;
+  }
+  .route-stop-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 10px;
+    background: #FFFFFF;
+    border: 1.5px solid #E2D9CA;
+    border-radius: 10px;
+  }
+  .route-stop-row.is-major {
+    background: #FFF9EB;
+    border-color: #D4B475;
+  }
+  .route-stop-dot {
+    position: absolute;
+    left: -25px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: 4px solid var(--line-color);
+  }
+  .route-stop-name {
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--ink);
+  }
+  .route-stop-meta {
+    font-size: 14px;
+    font-weight: 700;
+    color: #5D6C7D;
+    white-space: nowrap;
+  }
+
+  /* Service Bars */
+  .svc-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    width: 100%;
+    background: rgba(11, 20, 32, 0.72);
+    border: 2px solid rgba(255, 255, 255, 0.18);
+    border-radius: 16px;
+    padding: 11px 14px;
+  }
+  .svc-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .svc-badge {
+    min-width: 116px;
+    padding: 3px 9px;
+    border-radius: 7px;
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 900;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .svc-track {
+    flex: 1;
+    height: 15px;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .svc-fill {
+    height: 100%;
+    border-radius: 999px;
+  }
+  .svc-count {
+    min-width: 58px;
+    text-align: right;
+    font-size: 15px;
+    font-weight: 900;
+    color: #FFE066;
+  }
+
+  /* Data-driven Infographic Components */
+  .ig-box {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ig-stat-card {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    background: var(--paper);
+    color: var(--ink);
+    border: 3px solid var(--ink);
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.3);
+    border-radius: 18px;
+    padding: 11px 13px;
+  }
+  .ig-stat-num {
+    min-width: 112px;
+    max-width: 144px;
+    padding: 9px 8px;
+    border-radius: 13px;
+    background: #F6EFE0;
+    border: 2.5px solid #9A7638;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .ig-stat-num.is-alt {
+    background: #E8F1FA;
+    border-color: #1C4E80;
+  }
+  .ig-stat-val {
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--ink);
+    line-height: 1.15;
+  }
+  .ig-stat-unit {
+    margin-top: 2px;
+    font-size: 14px;
+    font-weight: 800;
+    color: #5D6C7D;
+  }
+  .ig-stat-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .ig-stat-eyebrow {
+    font-size: 14px;
+    font-weight: 900;
+    color: #9A5518;
+    margin-bottom: 2px;
+  }
+  .ig-stat-title {
+    font-size: 19px;
+    font-weight: 900;
+    color: var(--ink);
+    line-height: 1.28;
+  }
+  .ig-stat-desc {
+    margin-top: 3px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #475569;
+    line-height: 1.38;
+  }
+
+  .ig-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    position: relative;
+    padding-left: 38px;
+    width: 100%;
+  }
+  .ig-timeline::before {
+    content: "";
+    position: absolute;
+    left: 15px;
+    top: 18px;
+    bottom: 18px;
+    width: 5px;
+    background: repeating-linear-gradient(180deg, var(--accent) 0 10px, transparent 10px 17px);
+    border-radius: 4px;
+  }
+  .ig-tl-item {
+    position: relative;
+    background: var(--paper);
+    color: var(--ink);
+    border: 2.5px solid var(--ink);
+    border-radius: 16px;
+    padding: 9px 13px;
+  }
+  .ig-tl-item.is-highlight {
+    background: #FFF3C4;
+    border-color: #9A7638;
+  }
+  .ig-tl-dot {
+    position: absolute;
+    left: -34px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid var(--ink);
+  }
+  .ig-tl-year {
+    font-size: 17px;
+    font-weight: 900;
+    color: #C24126;
+  }
+  .ig-tl-text {
+    margin-top: 2px;
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.34;
+  }
+
+  .ig-compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 11px;
+    width: 100%;
+    position: relative;
+  }
+  .ig-col {
+    border-radius: 18px;
+    padding: 15px 12px;
+    border: 3px solid var(--secondary);
+    background: rgba(255, 255, 255, 0.085);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 7px;
+  }
+  .ig-col.is-right {
+    border-color: var(--accent);
+    background: rgba(232, 196, 104, 0.12);
+  }
+  .ig-col-badge {
+    padding: 3px 11px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 900;
+    background: var(--secondary);
+    color: #0D1B2E;
+  }
+  .ig-col.is-right .ig-col-badge {
+    background: var(--accent);
+  }
+  .ig-col-title {
+    font-size: 21px;
+    font-weight: 900;
+    color: #FFFFFF;
+    line-height: 1.24;
+  }
+  .ig-col-big {
+    font-size: 27px;
+    font-weight: 900;
+    color: #FFE066;
+    line-height: 1.18;
+  }
+  .ig-col-desc {
+    font-size: 15px;
+    font-weight: 700;
+    color: #E2E8F0;
+    line-height: 1.38;
+  }
+  .ig-vs {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid var(--ink);
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
+  }
+  .ig-foot-banner {
+    background: rgba(11, 20, 32, 0.8);
+    border: 2px solid var(--accent);
+    border-radius: 13px;
+    padding: 9px 13px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 900;
+    color: #FFE066;
+  }
+
+  .ig-spotlight {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+  }
+  .ig-spot-orb {
+    background: linear-gradient(135deg, #F3D47C, #D4A948);
+    color: var(--ink);
+    border: 3.5px solid var(--ink);
+    box-shadow: 0 8px 24px rgba(232, 196, 104, 0.28);
+    border-radius: 20px;
+    padding: 13px 20px;
+    text-align: center;
+    width: 100%;
+  }
+  .ig-spot-label {
+    font-size: 16px;
+    font-weight: 900;
+    color: #7C2D12;
+  }
+  .ig-spot-main {
+    margin-top: 3px;
+    font-size: 29px;
+    font-weight: 900;
+    color: var(--ink);
+    line-height: 1.22;
+  }
+  .ig-spot-pills {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+  .ig-spot-pill {
+    background: rgba(255, 255, 255, 0.11);
+    border: 2px solid rgba(255, 255, 255, 0.24);
+    border-radius: 13px;
+    padding: 9px 14px;
+    font-size: 18px;
+    font-weight: 800;
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .ig-spot-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  /* Outro card */
+  .outro-card {
+    width: 100%;
+    background: var(--paper);
+    color: var(--ink);
+    border: 3.5px solid var(--ink);
+    box-shadow: 7px 7px 0 rgba(0, 0, 0, 0.36);
+    border-radius: 24px;
+    padding: 20px 20px;
+  }
+  .outro-title {
+    font-family: "Noto Serif CJK JP", "Noto Sans CJK JP", serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--ink);
+    text-align: center;
+    margin-bottom: 14px;
+  }
+  .outro-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .outro-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    background: #F6EFE0;
+    border: 2.5px solid #C8B58A;
+    border-radius: 14px;
+    padding: 11px 13px;
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.38;
+    color: var(--ink);
+  }
+  .outro-num {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--ink);
+    color: #FFE066;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 900;
+  }
+  .outro-brand-foot {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 17px;
+    font-weight: 800;
+    color: #475569;
+    padding-top: 12px;
+    border-top: 2px dashed #CFC3AC;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+  }
+
+  /* =====================================================================
+     HisatorNotebook Silent Ad End-Card
+     ONLY icon + concise text (NO app internal UI / NO screenshots)
+     Framed inside YouTube Shorts / TikTok / Instagram Reels safe zones
+     ===================================================================== */
+  .ad-stage {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 24%, #1C3352 0%, #0B1522 78%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 132px 86px 362px;
+    z-index: 35;
+  }
+  .ad-eyebrow {
+    background: rgba(232, 196, 104, 0.16);
+    border: 2px solid rgba(232, 196, 104, 0.65);
+    color: #FFE066;
+    border-radius: 999px;
+    padding: 6px 22px;
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    margin-bottom: 22px;
+  }
+  .ad-hero-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .ad-logo-halo {
+    width: 182px;
+    height: 182px;
+    border-radius: 50%;
+    padding: 8px;
+    background: radial-gradient(circle, rgba(255, 224, 102, 0.24) 0%, rgba(232, 196, 104, 0.06) 72%);
+    box-shadow: 0 0 48px rgba(232, 196, 104, 0.30);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ad-logo {
+    width: 162px;
+    height: 162px;
+    border-radius: 50%;
+    border: 4px solid #E8C468;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.54);
+    object-fit: cover;
+  }
+  .ad-app-name {
+    font-size: 44px;
+    font-weight: 900;
+    color: #FFFFFF;
+    letter-spacing: 0.01em;
+    text-shadow: 0 4px 18px rgba(0, 0, 0, 0.48);
+  }
+  .ad-tagline {
+    text-align: center;
+    font-size: 27px;
+    font-weight: 900;
+    line-height: 1.38;
+    color: #FFE066;
+    margin-bottom: 18px;
+    text-wrap: balance;
+    line-break: strict;
+  }
+  .ad-copy-card {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.07);
+    border: 2px solid rgba(232, 196, 104, 0.38);
+    border-radius: 22px;
+    padding: 18px 20px;
+    margin-bottom: 22px;
+    text-align: center;
+  }
+  .ad-copy-desc {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.54;
+    color: #F1F5F9;
+    margin-bottom: 14px;
+    text-wrap: balance;
+    line-break: strict;
+  }
+  .ad-features-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+  }
+  .ad-feat-pill {
+    background: rgba(255, 255, 255, 0.10);
+    border: 2px solid rgba(232, 196, 104, 0.46);
+    border-radius: 14px;
+    padding: 9px 10px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 800;
+    color: #FFFFFF;
+  }
+  .ad-url-cta {
+    background: linear-gradient(135deg, #FFE066, #E5B93E);
+    color: #14263D;
+    border: 3.5px solid #14263D;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+    border-radius: 999px;
+    padding: 12px 34px;
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+  }
+  .ad-sub-note {
+    margin-top: 12px;
+    font-size: 17px;
+    font-weight: 700;
+    color: #CBD5E1;
+    text-align: center;
+  }
+
+  /* Poster mode */
+  .poster-layer {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 84px 46px 88px;
+    z-index: 40;
+  }
+  .poster-top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .poster-badge {
+    background: var(--accent);
+    color: var(--ink);
+    border: 3.5px solid var(--ink);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
+    border-radius: 999px;
+    padding: 9px 24px;
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .poster-headline {
+    text-align: center;
+    font-family: "Noto Serif CJK JP", "Noto Sans CJK JP", serif;
+    font-size: 52px;
+    font-weight: 700;
+    line-height: 1.24;
+    color: #FFFFFF;
+    text-shadow: 0 8px 24px rgba(0, 0, 0, 0.52);
+    white-space: pre-line;
+    line-break: strict;
+    text-wrap: balance;
+  }
+  .poster-visual {
+    width: 100%;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 16px 0;
+  }
+  .poster-sub-card {
+    width: 100%;
+    background: rgba(11, 20, 32, 0.90);
+    border: 3px solid var(--accent);
+    border-radius: 22px;
+    padding: 20px 24px;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  }
+  .poster-sub-text {
+    font-size: 23px;
+    font-weight: 900;
+    color: #FFE066;
+    line-height: 1.42;
+    line-break: strict;
+    text-wrap: balance;
+  }
+  .poster-topics {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 9px;
+    margin-top: 13px;
+  }
+  .poster-topic-chip {
+    background: rgba(255, 255, 255, 0.13);
+    border: 2px solid rgba(255, 255, 255, 0.28);
+    color: #FFFFFF;
+    border-radius: 999px;
+    padding: 5px 15px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <canvas class="bg-canvas" id="bg-canvas" width="720" height="1280"></canvas>
+  <div class="vignette"></div>
+
+  <div class="progress-rail" id="progress-rail">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+
+  <div class="hud" id="hud">
+    <div class="brand-pill">
+      <span class="brand-emblem">
+        <svg viewBox="0 0 64 64" width="28" height="28">
+          <rect width="64" height="64" rx="14" fill="#14263D"/>
+          <rect x="6" y="6" width="52" height="52" rx="10" fill="none" stroke="#D4B475" stroke-width="2" stroke-opacity="0.75"/>
+          <path d="M16 42 H48" stroke="#FAF7F2" stroke-width="3" stroke-linecap="round"/>
+          <path d="M21 48 L26 42 M43 48 L38 42 M32 48 V42" stroke="#D4B475" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M18 35 C18 24, 24 18, 32 18 C40 18, 46 24, 46 35 L46 38 L18 38 Z" fill="#FAF7F2"/>
+          <path d="M22 30 H42 V34 H22 Z" fill="#C94A29"/>
+          <rect x="24" y="22" width="16" height="6" rx="2" fill="#14263D"/>
+        </svg>
+      </span>
+      <span>日本鉄道大鑑</span>
+    </div>
+    <div class="hud-right">
+      <span class="genre-pill" id="hud-genre"></span>
+      <span class="step-pill" id="hud-step">解説</span>
+    </div>
+  </div>
+
+  <div class="scene-layer" id="scene-layer"></div>
+
+  <div class="caption-wrap" id="caption-wrap">
+    <div class="caption-box" id="caption-box" style="opacity:0"></div>
+  </div>
+
+  <div class="poster-layer" id="poster-layer"></div>
+</div>
+
+<script>
+(function () {
+  let SPEC = null;
+  const bgCanvas = document.getElementById('bg-canvas');
+  const bgCtx = bgCanvas.getContext('2d');
+  const progressRail = document.getElementById('progress-rail');
+  const progressFill = document.getElementById('progress-fill');
+  const hud = document.getElementById('hud');
+  const hudGenre = document.getElementById('hud-genre');
+  const hudStep = document.getElementById('hud-step');
+  const sceneLayer = document.getElementById('scene-layer');
+  const captionWrap = document.getElementById('caption-wrap');
+  const captionBox = document.getElementById('caption-box');
+  const posterLayer = document.getElementById('poster-layer');
+
+  const EMBLEM_SVG = `<svg viewBox="0 0 64 64" width="26" height="26"><rect width="64" height="64" rx="14" fill="#14263D"/><rect x="6" y="6" width="52" height="52" rx="10" fill="none" stroke="#D4B475" stroke-width="2" stroke-opacity="0.75"/><path d="M16 42 H48" stroke="#FAF7F2" stroke-width="3" stroke-linecap="round"/><path d="M21 48 L26 42 M43 48 L38 42 M32 48 V42" stroke="#D4B475" stroke-width="2.5" stroke-linecap="round"/><path d="M18 35 C18 24, 24 18, 32 18 C40 18, 46 24, 46 35 L46 38 L18 38 Z" fill="#FAF7F2"/><path d="M22 30 H42 V34 H22 Z" fill="#C94A29"/><rect x="24" y="22" width="16" height="6" rx="2" fill="#14263D"/></svg>`;
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function easeOutCubic(x) { const t = clamp(x, 0, 1); return 1 - Math.pow(1 - t, 3); }
+  function easeOutBack(x) {
+    const t = clamp(x, 0, 1);
+    const c1 = 1.6, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function formatCaptionHtml(raw) {
+    return esc(raw).replace(/&lt;hl&gt;(.*?)&lt;\/hl&gt;/g, '<span class="hl">$1</span>');
+  }
+
+  /* ==================== AMBIENT RAILWAY BACKGROUND ==================== */
+  function drawBackground(t, theme) {
+    const ctx = bgCtx;
+    ctx.clearRect(0, 0, 720, 1280);
+    const pattern = (theme && theme.pattern) || 'rails';
+    const lineCol = (theme && theme.lineColor) || '#E8C468';
+
+    // Subtle timetable grid
+    ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+    ctx.lineWidth = 1;
+    for (let x = 36; x < 720; x += 72) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 1280); ctx.stroke();
+    }
+    for (let y = 40; y < 1280; y += 80) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(720, y); ctx.stroke();
+    }
+
+    // Subtle decorative line-color glow orb
+    const gx = 360 + Math.sin(t * 0.45) * 90;
+    const gy = 310 + Math.cos(t * 0.35) * 40;
+    const grad = ctx.createRadialGradient(gx, gy, 20, gx, gy, 340);
+    grad.addColorStop(0, 'rgba(232,196,104,0.12)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 720, 1280);
+
+    // Subtle railway track motifs on far margins
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.075)';
+    ctx.lineWidth = 2;
+    for (const rx of [22, 698]) {
+      ctx.beginPath(); ctx.moveTo(rx - 5, 0); ctx.lineTo(rx - 5, 1280); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(rx + 5, 0); ctx.lineTo(rx + 5, 1280); ctx.stroke();
+      const offset = (t * 48) % 28;
+      for (let y = -28 + offset; y < 1280; y += 28) {
+        ctx.beginPath(); ctx.moveTo(rx - 10, y); ctx.lineTo(rx + 10, y); ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Moving luminous speed streaks for shinkansen/rails
+    if (pattern === 'shinkansen' || pattern === 'rails') {
+      ctx.save();
+      for (let i = 0; i < 6; i++) {
+        const speed = pattern === 'shinkansen' ? 240 : 120;
+        const y = 150 + i * 190;
+        const x = ((t * speed + i * 210) % 980) - 220;
+        const len = pattern === 'shinkansen' ? 160 : 90;
+        const lg = ctx.createLinearGradient(x, y, x + len, y);
+        lg.addColorStop(0, 'rgba(255,255,255,0)');
+        lg.addColorStop(0.5, i % 2 === 0 ? 'rgba(232,196,104,0.14)' : 'rgba(255,255,255,0.09)');
+        lg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.strokeStyle = lg;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Subtle colored top/bottom accent bar
+    ctx.fillStyle = lineCol;
+    ctx.globalAlpha = 0.22;
+    ctx.fillRect(0, 1268, 720, 12);
+    ctx.globalAlpha = 1;
+  }
+
+  /* ==================== CUSTOM RAILWAY SVG VISUALS ==================== */
+  function renderTrainHero(v, lt) {
+    const qlt = lt < 1.0 ? Math.floor(lt * 10) / 10 : Math.floor(lt * 2) / 2;
+    const col = v.color || '#005BAC';
+    const trainType = v.trainType || 'commuter';
+    const code = v.code || '';
+    const op = v.operator || '';
+    const sec = v.section || '';
+    const glide = Math.sin(qlt * 2.2) * 8;
+    const speedShift = ((qlt * 160) % 120);
+
+    let trainSvg = '';
+    if (trainType === 'shinkansen') {
+      trainSvg = `
+        <!-- Mt. Fuji silhouette -->
+        <path d="M360 220 L465 92 L500 92 L592 220 Z" fill="rgba(255,255,255,0.08)"/>
+        <path d="M446 116 L465 92 L500 92 L519 116 L500 108 L482 120 L465 108 Z" fill="rgba(255,255,255,0.22)"/>
+        <!-- Viaduct -->
+        <rect x="0" y="218" width="600" height="24" fill="#2A3E59"/>
+        <rect x="0" y="214" width="600" height="6" fill="${esc(col)}"/>
+        <rect x="75" y="242" width="26" height="48" fill="#1E3048"/>
+        <rect x="275" y="242" width="26" height="48" fill="#1E3048"/>
+        <rect x="475" y="242" width="26" height="48" fill="#1E3048"/>
+        <!-- Speed lines -->
+        <line x1="${(40 - speedShift * 0.4).toFixed(1)}" y1="126" x2="${(130 - speedShift * 0.4).toFixed(1)}" y2="126" stroke="rgba(232,196,104,0.45)" stroke-width="3" stroke-linecap="round"/>
+        <line x1="${(20 - speedShift * 0.6).toFixed(1)}" y1="154" x2="${(105 - speedShift * 0.6).toFixed(1)}" y2="154" stroke="rgba(255,255,255,0.32)" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- Shinkansen Nose & Car -->
+        <g transform="translate(${glide.toFixed(1)},0)">
+          <path d="M52 212 L52 152 Q52 140 68 140 L376 140 Q432 140 492 168 L544 196 Q558 204 548 212 Z" fill="#F8FAFC" stroke="#14263D" stroke-width="4"/>
+          <path d="M54 184 L526 184 L544 196 L54 196 Z" fill="${esc(col)}"/>
+          <path d="M54 200 L534 200 L538 204 L54 204 Z" fill="${esc(col)}" opacity="0.55"/>
+          <!-- Cockpit & Windows -->
+          <path d="M402 152 L456 158 L442 174 L394 174 Z" fill="#14263D"/>
+          ${[82, 128, 174, 220, 266, 312, 352].map(wx => `<rect x="${wx}" y="155" width="30" height="17" rx="5" fill="#1E3A5F"/>`).join('')}
+          <circle cx="520" cy="201" r="4.5" fill="#FFE066"/>
+        </g>`;
+    } else if (trainType === 'sl') {
+      const puff = Math.sin(qlt * 4.5) * 6;
+      trainSvg = `
+        <!-- Brick arch viaduct -->
+        <rect x="0" y="218" width="600" height="72" fill="#8C3B2B"/>
+        <rect x="0" y="214" width="600" height="8" fill="#5A2218"/>
+        <path d="M52 290 A48 48 0 0 1 148 290 Z M252 290 A48 48 0 0 1 348 290 Z M452 290 A48 48 0 0 1 548 290 Z" fill="#0D1B2E"/>
+        <!-- Steam clouds -->
+        <circle cx="${(380 - puff).toFixed(1)}" cy="108" r="22" fill="rgba(255,255,255,0.34)"/>
+        <circle cx="${(342 + puff * 0.7).toFixed(1)}" cy="96" r="28" fill="rgba(255,255,255,0.28)"/>
+        <circle cx="${(296 - puff * 0.5).toFixed(1)}" cy="86" r="32" fill="rgba(255,255,255,0.20)"/>
+        <!-- Steam Locomotive -->
+        <g transform="translate(${(glide * 0.6).toFixed(1)},0)">
+          <rect x="64" y="148" width="166" height="58" rx="6" fill="#234E3C" stroke="#14263D" stroke-width="3.5"/>
+          <rect x="64" y="176" width="166" height="7" fill="#E8C468"/>
+          ${[80, 118, 156, 192].map(wx => `<rect x="${wx}" y="158" width="24" height="14" rx="2" fill="#FFF3C4"/>`).join('')}
+          <rect x="242" y="138" width="76" height="68" rx="4" fill="#1B2330" stroke="#0F172A" stroke-width="3.5"/>
+          <rect x="256" y="148" width="24" height="22" rx="3" fill="#FFE066" opacity="0.8"/>
+          <rect x="318" y="148" width="144" height="54" rx="10" fill="#1F2937" stroke="#0F172A" stroke-width="3.5"/>
+          <rect x="412" y="114" width="24" height="36" rx="4" fill="#1F2937"/>
+          <rect x="462" y="158" width="14" height="34" rx="5" fill="#E8C468"/>
+          <path d="M464 202 L494 214 L464 214 Z" fill="#C24126"/>
+          ${[266, 336, 378, 420].map(cx => `<circle cx="${cx}" cy="204" r="14" fill="#C24126" stroke="#E8C468" stroke-width="3"/>`).join('')}
+        </g>`;
+    } else if (trainType === 'monorail') {
+      trainSvg = `
+        <!-- Concrete straddle beam -->
+        <rect x="0" y="208" width="600" height="24" fill="#64748B"/>
+        <rect x="0" y="208" width="600" height="6" fill="#94A3B8"/>
+        <rect x="135" y="232" width="32" height="58" fill="#475569"/>
+        <rect x="435" y="232" width="32" height="58" fill="#475569"/>
+        <g transform="translate(${glide.toFixed(1)},0)">
+          <rect x="96" y="132" width="408" height="82" rx="22" fill="#F8FAFC" stroke="#14263D" stroke-width="4"/>
+          <rect x="98" y="176" width="404" height="14" fill="${esc(col)}"/>
+          <rect x="120" y="146" width="360" height="24" rx="7" fill="#1E3A5F"/>
+          <rect x="180" y="202" width="240" height="18" rx="6" fill="#334155"/>
+          <circle cx="486" cy="196" r="5" fill="#FFE066"/>
+        </g>`;
+    } else if (trainType === 'subway') {
+      trainSvg = `
+        <!-- Tunnel Arch -->
+        <path d="M56 266 L56 154 A244 134 0 0 1 544 154 L544 266 Z" fill="rgba(255,255,255,0.06)" stroke="rgba(232,196,104,0.28)" stroke-width="3" stroke-dasharray="10 8"/>
+        <rect x="0" y="220" width="600" height="14" fill="#334155"/>
+        <rect x="0" y="216" width="600" height="5" fill="${esc(col)}"/>
+        <g transform="translate(${glide.toFixed(1)},0)">
+          <rect x="78" y="138" width="444" height="78" rx="16" fill="#E2E8F0" stroke="#14263D" stroke-width="4"/>
+          <rect x="80" y="176" width="440" height="16" fill="${esc(col)}"/>
+          ${[104, 158, 212, 266, 320, 374, 428].map(wx => `<rect x="${wx}" y="149" width="40" height="22" rx="4" fill="#14263D"/>`).join('')}
+          <rect x="480" y="148" width="28" height="26" rx="4" fill="#0F172A"/>
+          <circle cx="496" cy="202" r="5" fill="#FFE066"/>
+        </g>`;
+    } else if (trainType === 'tram') {
+      trainSvg = `
+        <rect x="0" y="220" width="600" height="26" fill="#334155"/>
+        <line x1="0" y1="112" x2="600" y2="112" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
+        <g transform="translate(${(glide * 0.7).toFixed(1)},0)">
+          <!-- Pantograph -->
+          <path d="M272 138 L300 114 L328 138" fill="none" stroke="#E8C468" stroke-width="4"/>
+          <line x1="278" y1="114" x2="322" y2="114" stroke="#E8C468" stroke-width="4"/>
+          <rect x="116" y="138" width="368" height="78" rx="18" fill="#FAF7F2" stroke="#14263D" stroke-width="4"/>
+          <rect x="118" y="176" width="364" height="36" rx="6" fill="${esc(col)}"/>
+          ${[142, 196, 250, 304, 358, 412].map(wx => `<rect x="${wx}" y="149" width="42" height="23" rx="5" fill="#1E3A5F"/>`).join('')}
+          <circle cx="468" cy="198" r="6" fill="#FFE066"/>
+          <circle cx="132" cy="198" r="6" fill="#FFE066"/>
+        </g>`;
+    } else {
+      // Modern Commuter / Limited Express Train
+      trainSvg = `
+        <line x1="0" y1="114" x2="600" y2="114" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
+        <rect x="0" y="218" width="600" height="16" fill="#334155"/>
+        <rect x="0" y="214" width="600" height="5" fill="#94A3B8"/>
+        <g transform="translate(${glide.toFixed(1)},0)">
+          <path d="M250 138 L272 116 L294 138" fill="none" stroke="#CBD5E1" stroke-width="3.5"/>
+          <rect x="64" y="138" width="456" height="76" rx="14" fill="#F1F5F9" stroke="#14263D" stroke-width="4"/>
+          <rect x="66" y="140" width="452" height="10" fill="${esc(col)}"/>
+          <rect x="66" y="182" width="452" height="16" fill="${esc(col)}"/>
+          ${[88, 144, 200, 256, 312, 368, 424].map(wx => `<rect x="${wx}" y="155" width="42" height="22" rx="4" fill="#1E3A5F"/>`).join('')}
+          <rect x="476" y="153" width="32" height="26" rx="4" fill="#0F172A"/>
+          <circle cx="496" cy="204" r="5" fill="#FFE066"/>
+        </g>`;
+    }
+
+    return `<svg viewBox="0 0 600 290" width="600" height="290">
+      <rect x="0" y="0" width="600" height="290" rx="16" fill="rgba(11,20,32,0.55)"/>
+      <!-- Station Signboard Header inside SVG -->
+      <rect x="20" y="18" width="560" height="58" rx="14" fill="#FAF7F2" stroke="#14263D" stroke-width="3"/>
+      <rect x="20" y="18" width="560" height="10" rx="4" fill="${esc(col)}"/>
+      <rect x="34" y="34" width="118" height="32" rx="8" fill="${esc(col)}"/>
+      <text x="93" y="56" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="900">${esc(code.slice(0, 8))}</text>
+      <text x="168" y="55" fill="#14263D" font-size="19" font-weight="900">${esc(sec.slice(0, 22))}</text>
+      <text x="564" y="55" text-anchor="end" fill="#5D6C7D" font-size="15" font-weight="800">${esc(op.slice(0, 12))}</text>
+      ${trainSvg}
+    </svg>`;
+  }
+
+  function renderRouteStops(v, lt) {
+    const col = v.color || '#005BAC';
+    const stops = v.stops || [];
+    const services = v.services || [];
+    const totalStations = Math.max(1, v.totalStations || 10);
+    return `<div class="route-box">
+      <div class="route-track-card">
+        <div class="route-track-head">
+          <span class="route-line-tag">
+            <span class="route-line-chip" style="background:${esc(col)}">${esc(v.code || '路線')}</span>
+            <span>${esc(v.heading || '主要停車駅')}</span>
+          </span>
+          <span class="route-km-total mono">${esc(v.metaRight || '')}</span>
+        </div>
+        <div class="route-nodes">
+          <span class="route-rail" style="background:${esc(col)}"></span>
+          ${stops.map((st, idx) => {
+            const s = easeOutCubic((lt - idx * 0.22) * 2.6);
+            return `<div class="route-stop-row ${st.major ? 'is-major' : ''}" style="opacity:${s.toFixed(3)};transform:translateX(${((1 - s) * 16).toFixed(1)}px)">
+              <span class="route-stop-dot" style="border-color:${esc(col)};background:${st.major ? esc(col) : '#FFFFFF'}"></span>
+              <span class="route-stop-name">${esc(st.name)}</span>
+              <span class="route-stop-meta">${esc(st.meta || '')}</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+      ${services.length > 0 ? `<div class="svc-bars">
+        ${services.map((sv, i) => {
+          const pct = clamp(Math.round((sv.stops / totalStations) * 100), 12, 100);
+          const anim = easeOutCubic((lt - 0.35 - i * 0.25) * 2.0);
+          return `<div class="svc-row">
+            <span class="svc-badge" style="background:${esc(sv.color || col)}">${esc(sv.name)}</span>
+            <div class="svc-track"><div class="svc-fill" style="width:${(pct * anim).toFixed(1)}%;background:${esc(sv.color || col)}"></div></div>
+            <span class="svc-count mono">${sv.stops}駅</span>
+          </div>`;
+        }).join('')}
+      </div>` : ''}
+    </div>`;
+  }
+
+  /* Japan 8-Region Mini Map SVG */
+  const JAPAN_REGION_PATHS = [
+    { id: 'hokkaido', label: '北海道', color: '#1B6B93', x: 508, y: 82, d: 'M442,32 L490,18 L538,48 L590,46 L608,76 L584,104 L540,104 L518,128 L480,122 L456,144 L434,138 L442,112 L422,94 L444,72 Z' },
+    { id: 'tohoku', label: '東北', color: '#2E8B57', x: 450, y: 220, d: 'M428,154 L468,150 L482,172 L488,214 L478,256 L466,282 L416,282 L412,248 L420,204 L418,170 Z' },
+    { id: 'kanto', label: '関東', color: '#C94A29', x: 434, y: 324, d: 'M402,282 L466,282 L476,320 L466,356 L444,366 L432,344 L416,352 L396,342 L392,310 Z' },
+    { id: 'chubu', label: '中部・北陸', color: '#9A6324', x: 368, y: 316, d: 'M342,272 L374,254 L416,254 L416,282 L402,282 L392,310 L396,342 L408,358 L374,368 L342,356 L326,336 L322,302 Z' },
+    { id: 'kansai', label: '関西', color: '#1C3D6E', x: 304, y: 352, d: 'M276,304 L322,302 L326,336 L342,356 L328,390 L294,404 L276,382 L284,352 L264,336 Z' },
+    { id: 'chugoku', label: '中国', color: '#6B4E9B', x: 218, y: 336, d: 'M168,318 L224,304 L276,304 L264,336 L252,354 L196,358 L162,364 L152,342 Z' },
+    { id: 'shikoku', label: '四国', color: '#D97706', x: 224, y: 396, d: 'M196,374 L242,366 L266,380 L256,412 L218,410 L188,420 L180,394 Z' },
+    { id: 'kyushu', label: '九州・沖縄', color: '#B81D24', x: 122, y: 396, d: 'M104,344 L148,348 L156,378 L150,418 L128,452 L106,448 L108,418 L86,396 L84,368 Z' }
+  ];
+
+  function renderJapanRegion(v, lt) {
+    const target = v.regionId || 'all';
+    const pulse = 1 + Math.sin(Math.floor(lt * 10) / 10 * 3.5) * 0.03;
+    return `<svg viewBox="0 0 640 470" width="600" height="320">
+      <rect x="0" y="0" width="640" height="470" rx="20" fill="rgba(12,24,40,0.68)"/>
+      ${JAPAN_REGION_PATHS.map(r => {
+        const isHit = target === 'all' || target === r.id;
+        return `<g opacity="${isHit ? '1' : '0.32'}" ${isHit && target !== 'all' ? `transform="translate(${r.x},${r.y}) scale(${pulse.toFixed(3)}) translate(${-r.x},${-r.y})"` : ''}>
+          <path d="${r.d}" fill="${isHit ? r.color : '#334155'}" stroke="${isHit ? '#FFE066' : '#64748B'}" stroke-width="${isHit ? 4 : 2}"/>
+          <text x="${r.x}" y="${r.y}" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="900" paint-order="stroke" stroke="#0D1B2E" stroke-width="4">${r.label}</text>
+        </g>`;
+      }).join('')}
+      <!-- Okinawa inset -->
+      <rect x="20" y="388" width="60" height="66" rx="8" fill="rgba(255,255,255,0.08)" stroke="${target === 'kyushu' || target === 'all' ? '#FFE066' : '#64748B'}" stroke-width="2" stroke-dasharray="4 3"/>
+      <path d="M54,400 L64,406 L52,436 L40,440 L38,428 L48,408 Z" fill="${target === 'kyushu' || target === 'all' ? '#B81D24' : '#334155'}" stroke="#FFFFFF" stroke-width="1.5"/>
+      <text x="50" y="450" text-anchor="middle" fill="#E2E8F0" font-size="11" font-weight="800">沖縄</text>
+      <!-- Shinkansen spine -->
+      <path d="M446,134 L444,162 L462,216 L438,292 L434,332 L386,348 L348,344 L298,346 L236,348 L164,354 L126,364 L122,440" fill="none" stroke="#FFE066" stroke-width="3" stroke-dasharray="6 5" opacity="0.8"/>
+      ${v.badge ? `<rect x="24" y="24" width="276" height="58" rx="14" fill="rgba(250,247,242,0.95)" stroke="#14263D" stroke-width="3"/><text x="162" y="61" text-anchor="middle" fill="#14263D" font-size="22" font-weight="900">${esc(v.badge)}</text>` : ''}
+    </svg>`;
+  }
+
+  /* Chronicle / Era Vintage Commemorative Plaque SVG */
+  function renderChronicleHero(v, lt) {
+    const pop = easeOutBack(clamp(lt / 0.55, 0, 1));
+    const col = v.color || '#C24126';
+    return `<svg viewBox="0 0 600 285" width="600" height="285">
+      <rect x="14" y="14" width="572" height="257" rx="22" fill="#FAF7F2" stroke="#14263D" stroke-width="4"/>
+      <rect x="24" y="24" width="552" height="237" rx="16" fill="none" stroke="#D4B475" stroke-width="2.5" stroke-dasharray="8 5"/>
+      <!-- Top Ribbon -->
+      <rect x="44" y="40" width="512" height="44" rx="12" fill="#14263D"/>
+      <text x="300" y="69" text-anchor="middle" fill="#FFE066" font-size="21" font-weight="900" letter-spacing="2">${esc(v.ribbon || 'JAPAN RAILWAY CHRONICLE')}</text>
+      <!-- Big Year Display -->
+      <g transform="translate(300,154) scale(${(0.84 + 0.16 * pop).toFixed(3)})">
+        <text x="0" y="14" text-anchor="middle" fill="${esc(col)}" font-size="76" font-weight="900" font-family="ui-monospace, monospace">${esc(v.year || '1872')}</text>
+      </g>
+      <!-- Bottom plaque caption -->
+      <line x1="66" y1="196" x2="534" y2="196" stroke="#D4B475" stroke-width="2"/>
+      <text x="300" y="232" text-anchor="middle" fill="#14263D" font-size="23" font-weight="900">${esc((v.subtitle || '').slice(0, 24))}</text>
+    </svg>`;
+  }
+
+  /* 8 Bespoke Animated Technical Diagrams for Glossary */
+  function renderTechDiagram(name, lt) {
+    const qlt = lt < 1.0 ? Math.floor(lt * 10) / 10 : Math.floor(lt * 2) / 2;
+    if (name === 'gauge') {
+      const bars = [
+        { label: '特殊狭軌', mm: '762 mm', w: 190, col: '#94A3B8', ex: '四日市あすなろう等' },
+        { label: '狭軌（JR在来線）', mm: '1,067 mm', w: 266, col: '#2E8B57', ex: '1872年〜日本の主力' },
+        { label: '馬車軌間', mm: '1,372 mm', w: 342, col: '#D97706', ex: '京王・都営新宿・都電' },
+        { label: '標準軌（新幹線）', mm: '1,435 mm', w: 358, col: '#005BAC', ex: '新幹線・京急・阪急等' }
+      ];
+      return `<svg viewBox="0 0 600 350" width="600" height="350">
+        <rect x="0" y="0" width="600" height="350" rx="16" fill="rgba(11,20,32,0.62)"/>
+        ${bars.map((b, i) => {
+          const s = easeOutCubic((qlt - i * 0.25) * 2.0);
+          const y = 30 + i * 80;
+          const rw = b.w * s;
+          return `<text x="26" y="${y + 16}" fill="#FFE066" font-size="18" font-weight="900">${b.label}</text>
+            <text x="574" y="${y + 16}" text-anchor="end" fill="#CBD5E1" font-size="16" font-weight="700">${b.ex}</text>
+            <rect x="26" y="${y + 26}" width="${rw.toFixed(1)}" height="32" rx="8" fill="${b.col}" stroke="#FFFFFF" stroke-width="2"/>
+            <rect x="26" y="${y + 26}" width="10" height="32" rx="3" fill="#FFE066"/>
+            <rect x="${(26 + Math.max(0, rw - 10)).toFixed(1)}" y="${y + 26}" width="10" height="32" rx="3" fill="#FFE066"/>
+            <text x="${(44 + rw).toFixed(1)}" y="${y + 49}" fill="#FFFFFF" font-size="19" font-weight="900">${b.mm}</text>`;
+        }).join('')}
+      </svg>`;
+    }
+    if (name === 'electrification') {
+      const tx = 80 + easeOutCubic(clamp(qlt / 3.4, 0, 1)) * 390;
+      const inDead = tx > 240 && tx < 340;
+      return `<svg viewBox="0 0 600 340" width="600" height="340">
+        <rect x="16" y="18" width="234" height="122" rx="16" fill="rgba(0,91,172,0.32)" stroke="#38BDF8" stroke-width="3"/>
+        <text x="133" y="54" text-anchor="middle" fill="#38BDF8" font-size="22" font-weight="900">直流 1,500V</text>
+        <text x="133" y="88" text-anchor="middle" fill="#FFFFFF" font-size="17" font-weight="800">関東・東海・関西の都市圏</text>
+        <text x="133" y="116" text-anchor="middle" fill="#CBD5E1" font-size="15" font-weight="700">車両が安価・変電所は多め</text>
+
+        <rect x="350" y="18" width="234" height="122" rx="16" fill="rgba(194,65,38,0.32)" stroke="#FB923C" stroke-width="3"/>
+        <text x="467" y="54" text-anchor="middle" fill="#FDBA74" font-size="22" font-weight="900">交流 20kV / 25kV</text>
+        <text x="467" y="88" text-anchor="middle" fill="#FFFFFF" font-size="17" font-weight="800">東北・北陸・九州・新幹線</text>
+        <text x="467" y="116" text-anchor="middle" fill="#CBD5E1" font-size="15" font-weight="700">送電ロス小・長距離に強い</text>
+
+        <rect x="260" y="156" width="80" height="156" rx="10" fill="rgba(255,224,102,0.18)" stroke="#FFE066" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <text x="300" y="182" text-anchor="middle" fill="#FFE066" font-size="14" font-weight="900">無電区間</text>
+        <text x="300" y="300" text-anchor="middle" fill="#FFE066" font-size="15" font-weight="900">デッドセクション</text>
+
+        <line x1="20" y1="204" x2="256" y2="204" stroke="#38BDF8" stroke-width="4"/>
+        <line x1="344" y1="204" x2="580" y2="204" stroke="#FB923C" stroke-width="4"/>
+        <line x1="20" y1="274" x2="580" y2="274" stroke="#94A3B8" stroke-width="5"/>
+
+        <g transform="translate(${tx.toFixed(1)},222)">
+          <rect x="0" y="0" width="96" height="46" rx="10" fill="${inDead ? '#FFE066' : '#FAF7F2'}" stroke="#14263D" stroke-width="3"/>
+          <text x="48" y="29" text-anchor="middle" fill="#14263D" font-size="15" font-weight="900">${inDead ? '電源切替!' : '交直流車'}</text>
+        </g>
+      </svg>`;
+    }
+    if (name === 'operators') {
+      return `<svg viewBox="0 0 600 340" width="600" height="340">
+        <rect x="18" y="18" width="564" height="140" rx="18" fill="rgba(30,107,69,0.28)" stroke="#34D399" stroke-width="3"/>
+        <text x="300" y="54" text-anchor="middle" fill="#6EE7B7" font-size="24" font-weight="900">JRグループ 7社（1987年発足）</text>
+        ${['JR北海道','JR東日本','JR東海','JR西日本','JR四国','JR九州','JR貨物'].map((j, i) => {
+          const x = 36 + (i % 4) * 136;
+          const y = i < 4 ? 72 : 114;
+          return `<rect x="${x}" y="${y}" width="124" height="34" rx="8" fill="#FAF7F2"/><text x="${x + 62}" y="${y + 23}" text-anchor="middle" fill="#14263D" font-size="16" font-weight="900">${j}</text>`;
+        }).join('')}
+        <rect x="18" y="176" width="564" height="146" rx="18" fill="rgba(232,196,104,0.16)" stroke="#FFE066" stroke-width="3"/>
+        <text x="300" y="212" text-anchor="middle" fill="#FFE066" font-size="24" font-weight="900">大手私鉄 全16社（全国4都市圏）</text>
+        ${[
+          { k: '関東 9社', v: '東武・西武・京成・京王・小田急・東急・京急・メトロ・相鉄', y: 238 },
+          { k: '中部 1社', v: '名古屋鉄道（名鉄）', y: 266 },
+          { k: '関西 5社 / 九州 1社', v: '近鉄・南海・京阪・阪急・阪神 ／ 西鉄', y: 294 }
+        ].map(r => `<text x="36" y="${r.y}" fill="#FFE066" font-size="16" font-weight="900">${r.k}</text><text x="195" y="${r.y}" fill="#FFFFFF" font-size="15" font-weight="700">${r.v}</text>`).join('')}
+      </svg>`;
+    }
+    if (name === 'shinkansen_types') {
+      const s = easeOutCubic(clamp(qlt * 1.4, 0, 1));
+      return `<svg viewBox="0 0 600 340" width="600" height="340">
+        <rect x="18" y="18" width="272" height="304" rx="20" fill="rgba(0,91,172,0.28)" stroke="#38BDF8" stroke-width="3.5"/>
+        <text x="154" y="54" text-anchor="middle" fill="#38BDF8" font-size="22" font-weight="900">フル規格新幹線</text>
+        <rect x="64" y="76" width="180" height="82" rx="24" fill="#F8FAFC" stroke="#14263D" stroke-width="3.5"/>
+        <rect x="66" y="122" width="176" height="14" fill="#005BAC"/>
+        <text x="154" y="110" text-anchor="middle" fill="#14263D" font-size="18" font-weight="900">車体幅 約3.38m</text>
+        <text x="154" y="196" text-anchor="middle" fill="#FFE066" font-size="30" font-weight="900">最高 320km/h</text>
+        <text x="154" y="234" text-anchor="middle" fill="#FFFFFF" font-size="17" font-weight="800">踏切ゼロの専用高架線</text>
+        <text x="154" y="264" text-anchor="middle" fill="#CBD5E1" font-size="15" font-weight="700">東海道・山陽・東北・北陸など</text>
+        <text x="154" y="294" text-anchor="middle" fill="#7DD3FC" font-size="16" font-weight="800">全8路線がフル規格</text>
+
+        <rect x="310" y="18" width="272" height="304" rx="20" fill="rgba(194,65,38,0.28)" stroke="#FFE066" stroke-width="3.5"/>
+        <text x="446" y="54" text-anchor="middle" fill="#FFE066" font-size="22" font-weight="900">ミニ新幹線</text>
+        <rect x="374" y="84" width="${(144 * (0.85 + 0.15 * s)).toFixed(1)}" height="74" rx="20" fill="#F8FAFC" stroke="#14263D" stroke-width="3.5"/>
+        <rect x="376" y="124" width="140" height="13" fill="#C24126"/>
+        <text x="446" y="114" text-anchor="middle" fill="#14263D" font-size="17" font-weight="900">車体幅 約2.95m</text>
+        <text x="446" y="196" text-anchor="middle" fill="#FFE066" font-size="30" font-weight="900">在来線 130km/h</text>
+        <text x="446" y="234" text-anchor="middle" fill="#FFFFFF" font-size="17" font-weight="800">在来線を1,435mmへ改軌</text>
+        <text x="446" y="264" text-anchor="middle" fill="#CBD5E1" font-size="15" font-weight="700">山形「つばさ」・秋田「こまち」</text>
+        <text x="446" y="294" text-anchor="middle" fill="#FDE68A" font-size="16" font-weight="800">東京へ乗換なしで直通</text>
+      </svg>`;
+    }
+    if (name === 'switchback') {
+      const p = clamp(qlt / 3.6, 0, 1);
+      let tx = 80, ty = 276;
+      if (p < 0.34) {
+        const u = p / 0.34; tx = 80 + u * 390; ty = 276 - u * 72;
+      } else if (p < 0.67) {
+        const u = (p - 0.34) / 0.33; tx = 470 - u * 330; ty = 204 - u * 66;
+      } else {
+        const u = (p - 0.67) / 0.33; tx = 140 + u * 370; ty = 138 - u * 68;
+      }
+      return `<svg viewBox="0 0 600 340" width="600" height="340">
+        <path d="M20 320 L580 56 L580 320 Z" fill="rgba(46,139,87,0.22)" stroke="#34D399" stroke-width="2"/>
+        <!-- Z-shaped switchback track -->
+        <polyline points="60,280 500,200 120,140 530,66" fill="none" stroke="#FFE066" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="500" cy="200" r="14" fill="#C24126" stroke="#FFFFFF" stroke-width="3"/>
+        <circle cx="120" cy="140" r="14" fill="#C24126" stroke="#FFFFFF" stroke-width="3"/>
+        <text x="500" y="232" text-anchor="middle" fill="#FFE066" font-size="16" font-weight="900">折り返し①</text>
+        <text x="120" y="114" text-anchor="middle" fill="#FFE066" font-size="16" font-weight="900">折り返し②</text>
+        <g transform="translate(${tx.toFixed(1)},${ty.toFixed(1)})">
+          <rect x="-32" y="-14" width="64" height="28" rx="8" fill="#C24126" stroke="#FFFFFF" stroke-width="3"/>
+          <text x="0" y="6" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="900">登山電車</text>
+        </g>
+        <rect x="24" y="20" width="320" height="54" rx="12" fill="rgba(11,20,32,0.85)" stroke="#FFE066" stroke-width="2.5"/>
+        <text x="184" y="54" text-anchor="middle" fill="#FFFFFF" font-size="20" font-weight="900">急勾配をジグザグ登坂！</text>
+      </svg>`;
+    }
+    if (name === 'quad_track') {
+      const fastX = 40 + ((qlt * 165) % 480);
+      const slowX = 120 + ((qlt * 75) % 420);
+      return `<svg viewBox="0 0 600 340" width="600" height="340">
+        <rect x="16" y="24" width="568" height="292" rx="18" fill="rgba(11,20,32,0.72)" stroke="rgba(255,255,255,0.2)" stroke-width="2"/>
+        ${[86, 144, 206, 264].map((y, idx) => `
+          <line x1="32" y1="${y}" x2="568" y2="${y}" stroke="${idx < 2 ? '#38BDF8' : '#FFE066'}" stroke-width="6" stroke-dasharray="14 8" opacity="0.65"/>
+        `).join('')}
+        <text x="42" y="66" fill="#7DD3FC" font-size="17" font-weight="900">外側線：各駅停車</text>
+        <text x="42" y="188" fill="#FFE066" font-size="17" font-weight="900">内側線：新快速・特急（高速で追い抜き！）</text>
+        <rect x="${slowX.toFixed(1)}" y="70" width="96" height="32" rx="8" fill="#0EA5E9" stroke="#FFFFFF" stroke-width="2.5"/>
+        <text x="${(slowX + 48).toFixed(1)}" y="92" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="900">普通</text>
+        <rect x="${fastX.toFixed(1)}" y="190" width="120" height="32" rx="8" fill="#C24126" stroke="#FFE066" stroke-width="3"/>
+        <text x="${(fastX + 60).toFixed(1)}" y="212" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="900">新快速・特急</text>
+        <text x="300" y="302" text-anchor="middle" fill="#E2E8F0" font-size="17" font-weight="800">上下各2本・計4本で高密度＆高速輸送を両立</text>
+      </svg>`;
+    }
+    if (name === 'third_sector') {
+      return `<svg viewBox="0 0 600 330" width="600" height="330">
+        <rect x="30" y="26" width="230" height="92" rx="16" fill="rgba(56,189,248,0.22)" stroke="#38BDF8" stroke-width="3"/>
+        <text x="145" y="64" text-anchor="middle" fill="#38BDF8" font-size="22" font-weight="900">第一セクター</text>
+        <text x="145" y="98" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="800">都道府県・市町村（自治体）</text>
+
+        <rect x="340" y="26" width="230" height="92" rx="16" fill="rgba(232,196,104,0.22)" stroke="#FFE066" stroke-width="3"/>
+        <text x="455" y="64" text-anchor="middle" fill="#FFE066" font-size="22" font-weight="900">第二セクター</text>
+        <text x="455" y="98" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="800">地元企業・民間資本</text>
+
+        <text x="300" y="84" text-anchor="middle" fill="#FFE066" font-size="36" font-weight="900">+</text>
+        <path d="M300 124 L300 166" stroke="#FFE066" stroke-width="5"/>
+        <polygon points="288,158 312,158 300,176" fill="#FFE066"/>
+
+        <rect x="52" y="182" width="496" height="126" rx="20" fill="#FAF7F2" stroke="#14263D" stroke-width="4"/>
+        <text x="300" y="222" text-anchor="middle" fill="#C24126" font-size="26" font-weight="900">第三セクター鉄道</text>
+        <text x="300" y="256" text-anchor="middle" fill="#14263D" font-size="18" font-weight="800">三陸鉄道・しなの鉄道・青い森鉄道・ハピラインふくい 等</text>
+        <text x="300" y="286" text-anchor="middle" fill="#5D6C7D" font-size="16" font-weight="700">地域の足＆新幹線並行在来線を官民共同で守る</text>
+      </svg>`;
+    }
+    if (name === 'numbering') {
+      const signs = [
+        { code: 'JY01', name: '東京', en: 'Tokyo', col: '#80C241', y: 26 },
+        { code: 'M16', name: '梅田', en: 'Umeda', col: '#E5171F', y: 132 },
+        { code: 'HK-01', name: '大阪梅田', en: 'Osaka-Umeda', col: '#81174B', y: 238 }
+      ];
+      return `<svg viewBox="0 0 600 340" width="600" height="340">
+        ${signs.map((sg, i) => {
+          const s = easeOutBack(clamp((qlt - i * 0.35) * 2.2, 0, 1));
+          return `<g transform="translate(300,${sg.y + 42}) scale(${(0.86 + 0.14 * s).toFixed(3)}) translate(-300,${-(sg.y + 42)})">
+            <rect x="28" y="${sg.y}" width="544" height="86" rx="16" fill="#FAF7F2" stroke="#14263D" stroke-width="3.5"/>
+            <rect x="44" y="${sg.y + 15}" width="108" height="56" rx="12" fill="#FFFFFF" stroke="${sg.col}" stroke-width="6"/>
+            <text x="98" y="${sg.y + 52}" text-anchor="middle" fill="#14263D" font-size="25" font-weight="900">${sg.code}</text>
+            <text x="176" y="${sg.y + 47}" fill="#14263D" font-size="30" font-weight="900">${sg.name}</text>
+            <text x="176" y="${sg.y + 72}" fill="#5D6C7D" font-size="17" font-weight="700">${sg.en}</text>
+            <rect x="496" y="${sg.y + 16}" width="58" height="54" rx="10" fill="${sg.col}"/>
+          </g>`;
+        }).join('')}
+      </svg>`;
+    }
+    return '';
+  }
+
+  /* ==================== GENERIC VISUAL DISPATCHER ==================== */
+  function renderVisualBlock(v, lt) {
+    if (!v || typeof v !== 'object') return '';
+    if (v.kind === 'train_hero') return renderTrainHero(v, lt);
+    if (v.kind === 'route_stops') return renderRouteStops(v, lt);
+    if (v.kind === 'japan_region') return renderJapanRegion(v, lt);
+    if (v.kind === 'chronicle_hero') return renderChronicleHero(v, lt);
+    if (v.kind === 'tech_diagram') return renderTechDiagram(v.name, lt);
+
+    if (v.kind === 'stats') {
+      const items = v.items || [];
+      return `<div class="ig-box">${items.map((it, idx) => {
+        const s = easeOutCubic((lt - idx * 0.55) * 2.4);
+        return `<div class="ig-stat-card" style="opacity:${s.toFixed(3)};transform:translateY(${((1 - s) * 18).toFixed(1)}px)">
+          <div class="ig-stat-num ${idx % 2 === 1 ? 'is-alt' : ''}">
+            <div class="ig-stat-val mono">${esc(it.val || '')}</div>
+            ${it.unit ? `<div class="ig-stat-unit">${esc(it.unit)}</div>` : ''}
+          </div>
+          <div class="ig-stat-body">
+            ${it.eyebrow ? `<div class="ig-stat-eyebrow">${esc(it.eyebrow)}</div>` : ''}
+            <div class="ig-stat-title">${esc(it.title || '')}</div>
+            ${it.desc ? `<div class="ig-stat-desc">${esc(it.desc)}</div>` : ''}
+          </div>
+        </div>`;
+      }).join('')}</div>`;
+    }
+
+    if (v.kind === 'timeline') {
+      const items = v.items || [];
+      return `<div class="ig-timeline">${items.map((it, idx) => {
+        const s = easeOutCubic((lt - idx * 0.45) * 2.4);
+        const isLast = idx === items.length - 1;
+        return `<div class="ig-tl-item ${isLast ? 'is-highlight' : ''}" style="opacity:${s.toFixed(3)};transform:translateX(${((1 - s) * 16).toFixed(1)}px)">
+          <span class="ig-tl-dot"></span>
+          <div class="ig-tl-year mono">${esc(it.year || '')}</div>
+          <div class="ig-tl-text">${esc(it.text || '')}</div>
+        </div>`;
+      }).join('')}</div>`;
+    }
+
+    if (v.kind === 'compare') {
+      const p1 = easeOutBack(lt * 2.1), p2 = easeOutBack((lt - 0.25) * 2.1);
+      const L = v.left || {}, R = v.right || {};
+      return `<div class="ig-box">
+        <div class="ig-compare">
+          <div class="ig-col" style="transform:scale(${(0.88 + 0.12 * p1).toFixed(3)})">
+            ${L.badge ? `<span class="ig-col-badge">${esc(L.badge)}</span>` : ''}
+            <div class="ig-col-title">${esc(L.title || '')}</div>
+            ${L.big ? `<div class="ig-col-big mono">${esc(L.big)}</div>` : ''}
+            <div class="ig-col-desc">${esc(L.desc || '')}</div>
+          </div>
+          <div class="ig-col is-right" style="transform:scale(${(0.88 + 0.12 * p2).toFixed(3)})">
+            ${R.badge ? `<span class="ig-col-badge">${esc(R.badge)}</span>` : ''}
+            <div class="ig-col-title">${esc(R.title || '')}</div>
+            ${R.big ? `<div class="ig-col-big mono">${esc(R.big)}</div>` : ''}
+            <div class="ig-col-desc">${esc(R.desc || '')}</div>
+          </div>
+          <div class="ig-vs">${esc(v.center || 'VS')}</div>
+        </div>
+        ${v.footer ? `<div class="ig-foot-banner">${esc(v.footer)}</div>` : ''}
+      </div>`;
+    }
+
+    if (v.kind === 'spotlight') {
+      const pop = easeOutBack(lt * 2.0);
+      const bullets = v.bullets || [];
+      return `<div class="ig-spotlight">
+        <div class="ig-spot-orb" style="transform:scale(${(0.86 + 0.14 * pop).toFixed(3)})">
+          ${v.label ? `<div class="ig-spot-label">${esc(v.label)}</div>` : ''}
+          <div class="ig-spot-main">${esc(v.main || '')}</div>
+        </div>
+        <div class="ig-spot-pills">${bullets.map((b, i) => {
+          const s = easeOutCubic((lt - 0.3 - i * 0.42) * 2.4);
+          return `<div class="ig-spot-pill" style="opacity:${s.toFixed(3)};transform:translateY(${((1 - s) * 14).toFixed(1)}px)">
+            <span class="ig-spot-dot"></span><span>${esc(b)}</span>
+          </div>`;
+        }).join('')}</div>
+      </div>`;
+    }
+
+    return '';
+  }
+
+  /* ==================== SCENE RENDERING ==================== */
+  function renderSceneContent(scene, lt) {
+    const enter = easeOutCubic(lt / 0.30);
+    const enterY = ((1 - enter) * 20).toFixed(1);
+
+    if (scene.type === 'intro') {
+      const intro = SPEC.intro;
+      const pop = easeOutBack(clamp((lt - 0.12) / 0.42, 0, 1));
+      return `<div class="intro-scene" style="width:100%;display:flex;flex-direction:column;align-items:center;opacity:${enter.toFixed(3)};transform:translateY(${enterY}px)">
+        <div class="kicker-badge"><span class="kicker-dot"></span>${esc(intro.kicker)}</div>
+        <div class="big-headline">${esc(intro.headline)}</div>
+        <div class="visual-card" style="margin-top:11px;padding:10px;">${renderVisualBlock(intro.visual, lt)}</div>
+        <div class="intro-pill ${intro.isAnswer ? 'is-answer' : ''}" style="transform:scale(${(0.88 + 0.12 * pop).toFixed(3)})">
+          <div class="intro-pill-main">${esc(intro.pillMain)}</div>
+          ${intro.pillSub ? `<div class="intro-pill-sub">${esc(intro.pillSub)}</div>` : ''}
+        </div>
+      </div>`;
+    }
+
+    if (scene.type === 'insight') {
+      const ins = SPEC.insights[scene.insightIndex];
+      return `<div style="width:100%;display:flex;flex-direction:column;align-items:center;opacity:${enter.toFixed(3)};transform:translateY(${enterY}px)">
+        <div class="kicker-badge"><span class="kicker-dot"></span>${esc(ins.step)}</div>
+        <div class="insight-headline">${esc(ins.headline)}</div>
+        <div class="visual-card" style="padding:12px;">${renderVisualBlock(ins.visual, lt)}</div>
+      </div>`;
+    }
+
+    if (scene.type === 'outro') {
+      const o = SPEC.outro;
+      const itemsHtml = (o.points || []).map((pt, i) => {
+        const e = easeOutCubic((lt - 0.15 - i * 0.2) / 0.28);
+        return `<div class="outro-item" style="opacity:${e.toFixed(3)};transform:translateY(${((1 - e) * 14).toFixed(1)}px)">
+          <span class="outro-num">${i + 1}</span>
+          <span>${esc(pt)}</span>
+        </div>`;
+      }).join('');
+      return `<div style="width:100%;opacity:${enter.toFixed(3)};transform:translateY(${enterY}px)">
+        <div class="outro-card">
+          <div class="outro-title">✦ ${esc(o.headline)} ✦</div>
+          <div class="outro-list">${itemsHtml}</div>
+          <div class="outro-brand-foot">
+            ${EMBLEM_SVG}
+            <span>日本鉄道大鑑 — 全55路線・155年鉄道史</span>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    /* SILENT HISATORNOTEBOOK AD END-CARD: ICON + TEXT ONLY (NO APP INTERNALS) */
+    if (scene.type === 'ad') {
+      const ad = SPEC.adAssets || {};
+      const e1 = easeOutCubic(lt / 0.36);
+      const e2 = easeOutBack(clamp((lt - 0.10) / 0.44, 0, 1));
+      const e3 = easeOutCubic(clamp((lt - 0.20) / 0.38, 0, 1));
+      return `<div class="ad-stage" style="opacity:${e1.toFixed(3)}">
+        <div class="ad-eyebrow">PR ・ 広告</div>
+        <div class="ad-hero-stack" style="transform:scale(${(0.86 + 0.14 * e2).toFixed(3)})">
+          ${ad.logo ? `<div class="ad-logo-halo"><img class="ad-logo" src="${ad.logo}" alt="HisatorNotebook アイコン"></div>` : ''}
+          <div class="ad-app-name">HisatorNotebook</div>
+        </div>
+        <div class="ad-tagline" style="opacity:${e3.toFixed(3)};transform:translateY(${((1 - e3) * 14).toFixed(1)}px)">マップもノートもPDFもAIも<br>ひとつのアプリに</div>
+        <div class="ad-copy-card" style="opacity:${e3.toFixed(3)};transform:translateY(${((1 - e3) * 16).toFixed(1)}px)">
+          <div class="ad-copy-desc">アイデア整理・学習ノート・旅の計画まで<br>すっきりまとめてスマートに完結</div>
+          <div class="ad-features-grid">
+            <div class="ad-feat-pill">マインドマップ</div>
+            <div class="ad-feat-pill">ノート・PDF</div>
+            <div class="ad-feat-pill">動画編集</div>
+            <div class="ad-feat-pill">AI連携</div>
+          </div>
+        </div>
+        <div class="ad-url-cta" style="opacity:${e3.toFixed(3)}">hisator-notebook.com</div>
+        <div class="ad-sub-note" style="opacity:${e3.toFixed(3)}">Windows / Android 対応 ・ 公式サイトをチェック</div>
+      </div>`;
+    }
+
+    return '';
+  }
+
+  let lastSceneHtml = null;
+  let lastCapHtml = null;
+  let lastCapStyle = null;
+  let lastLayoutKey = null;
+  let lastProgPx = null;
+  let lastBgStep = null;
+
+  function resetRenderCache() {
+    lastSceneHtml = null;
+    lastCapHtml = null;
+    lastCapStyle = null;
+    lastLayoutKey = null;
+    lastProgPx = null;
+    lastBgStep = null;
+  }
+
+  window.initVideo = function (spec) {
+    SPEC = spec;
+    resetRenderCache();
+    const th = spec.theme || {};
+    const root = document.documentElement.style;
+    root.setProperty('--bg1', th.bg1 || '#0D1B2E');
+    root.setProperty('--bg2', th.bg2 || '#193454');
+    root.setProperty('--accent', th.accent || '#E8C468');
+    root.setProperty('--line-color', th.lineColor || '#C24126');
+    root.setProperty('--secondary', th.secondary || '#38BDF8');
+    root.setProperty('--highlight', th.highlight || '#34D399');
+    hudGenre.textContent = spec.categoryLabel || '';
+  };
+
+  window.renderFrame = function (t) {
+    if (!SPEC) return true;
+    let dirty = false;
+
+    let activeScene = SPEC.scenes[SPEC.scenes.length - 1];
+    for (const sc of SPEC.scenes) {
+      if (t >= sc.start && t < sc.end) { activeScene = sc; break; }
+    }
+
+    const isAd = activeScene.type === 'ad';
+    const layoutKey = `${isAd ? 'ad' : 'main'}|${activeScene.hudLabel}`;
+    if (layoutKey !== lastLayoutKey) {
+      posterLayer.style.display = 'none';
+      progressRail.style.display = 'block';
+      sceneLayer.style.display = 'flex';
+      hud.style.display = isAd ? 'none' : 'flex';
+      captionWrap.style.display = isAd ? 'none' : 'flex';
+      sceneLayer.classList.toggle('is-full-height', isAd);
+      hudStep.textContent = activeScene.hudLabel;
+      lastLayoutKey = layoutKey;
+      dirty = true;
+    }
+
+    const total = Math.max(0.01, SPEC.totalDuration);
+    const progPx = isAd ? 720 : Math.round((clamp(t / total, 0, 1) * 720) / 18) * 18;
+    if (progPx !== lastProgPx) {
+      progressFill.style.width = progPx + 'px';
+      lastProgPx = progPx;
+      dirty = true;
+    }
+
+    const localT = Math.floor(Math.max(0, t - activeScene.start) * 15) / 15;
+    const nextSceneHtml = renderSceneContent(activeScene, localT);
+    if (nextSceneHtml !== lastSceneHtml) {
+      sceneLayer.innerHTML = nextSceneHtml;
+      lastSceneHtml = nextSceneHtml;
+      dirty = true;
+    }
+
+    if (!isAd) {
+      let activeCap = null;
+      for (const cap of SPEC.captions) {
+        if (t >= cap.start - 0.05 && t <= cap.end + 0.14) { activeCap = cap; break; }
+      }
+      if (activeCap) {
+        const fadeIn = easeOutCubic((t - (activeCap.start - 0.05)) / 0.15);
+        const fadeOut = easeOutCubic(((activeCap.end + 0.14) - t) / 0.14);
+        const op = (Math.round(Math.min(fadeIn, fadeOut) * 10) / 10).toFixed(1);
+        const ty = Math.round((1 - fadeIn) * 8).toFixed(0);
+        const capStyle = `${op}|${ty}`;
+        if (capStyle !== lastCapStyle) {
+          captionBox.style.opacity = op;
+          captionBox.style.transform = `translateY(${ty}px)`;
+          lastCapStyle = capStyle;
+          dirty = true;
+        }
+        const nextCapHtml = formatCaptionHtml(activeCap.text);
+        if (nextCapHtml !== lastCapHtml) {
+          captionBox.innerHTML = nextCapHtml;
+          lastCapHtml = nextCapHtml;
+          dirty = true;
+        }
+      } else if (lastCapStyle !== '0') {
+        captionBox.style.opacity = '0';
+        lastCapStyle = '0';
+        dirty = true;
+      }
+
+      const bgStep = Math.floor(t);
+      if (bgStep !== lastBgStep) {
+        drawBackground(bgStep, SPEC.theme);
+        lastBgStep = bgStep;
+        dirty = true;
+      }
+    }
+
+    return dirty;
+  };
+
+  window.renderPoster = function () {
+    if (!SPEC) return;
+    resetRenderCache();
+    hud.style.display = 'none';
+    progressRail.style.display = 'none';
+    sceneLayer.style.display = 'none';
+    captionWrap.style.display = 'none';
+    posterLayer.style.display = 'flex';
+
+    drawBackground(1.5, SPEC.theme);
+    const topicsHtml = (SPEC.topics || []).slice(0, 3).map(tp =>
+      `<span class="poster-topic-chip">#${esc(tp)}</span>`
+    ).join('');
+    const heroHtml = renderVisualBlock(SPEC.intro.visual, 1.5);
+
+    posterLayer.innerHTML = `
+      <div class="poster-top">
+        <div class="poster-badge">
+          ${EMBLEM_SVG}
+          <span>日本鉄道大鑑 ・ ${esc(SPEC.categoryLabel)}</span>
+        </div>
+        <div class="poster-headline">${esc(SPEC.posterHeadline || SPEC.title)}</div>
+      </div>
+      <div class="poster-visual">
+        <div class="visual-card" style="padding:14px;background:rgba(255,255,255,0.09);border-width:3.5px;">${heroHtml}</div>
+      </div>
+      <div class="poster-sub-card">
+        <div class="poster-sub-text">${esc(SPEC.posterSub || SPEC.summary)}</div>
+        <div class="poster-topics">${topicsHtml}</div>
+      </div>
+    `;
+  };
+})();
+</script>
+</body>
+</html>

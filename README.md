@@ -21,5 +21,20 @@
 - **日本の鉄道史 155年クロニクル（1872〜2026）**
   - 7つの時代区分＋テーマ別フィルター＋関連路線への直接ジャンプ連携
 - **鉄道技術・仕組み図鑑 ＆ 日本鉄道検定クイズ（全12問）**
+- **解説ショート動画シアター（全133本・9:16 HD 720×1280 @ 30fps）**
+  - サイト総合ダイジェスト（1本）・全55路線（55本）・全国8地方（8本）・鉄道史7つの時代（7本）・155年クロニクル年表（42本）・仕組み・技術図鑑（8本）・日本鉄道検定クイズ（12本）の計133本を収録
+  - 日本語ナレーション（Edge-TTS）・WebVTT字幕・オリジナル合成BGM・効果音付き、YouTube Shorts / TikTok / Instagram Reels セーフゾーン準拠の縦型MP4（H.264 Main / AAC 128kbps 48kHz ステレオ）
+  - 各セクション内でのインライン再生およびシアターモーダル再生に対応（クリックするまで動画本体を読み込まない遅延読み込み方式）
+  - 全動画の末尾（3.5秒）に、アプリ内部画面を見せずアイコンと文面のみで構成した **HisatorNotebook** 広告エンドカード（無音声・BGM＋チャイムのみ）を収録
 - **リアルタイム来客数カウンター**（累計・本日JST・あなたの訪問回数、Abacus API 連携＋重複加算防止＋オフラインフォールバック）
 - **HisatorNotebook（https://hisator-notebook.com/）公式PRバナー搭載**
+
+## 解説ショート動画の再生成
+
+```bash
+node tools/build-scripts.mjs
+python3 tools/generate-videos.py --workers 2
+```
+
+- `--id line-tokaido-shinkansen` のように個別ID指定、`--skip-existing` で差分生成、`--manifest-only` で `js/data-videos.js` のみ再生成が可能
+
